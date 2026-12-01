@@ -5,17 +5,16 @@ const TRACK = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0]
 const HOME = [[[1,5],[2,5],[3,5],[4,5]], [[5,1],[5,2],[5,3],[5,4]], [[9,5],[8,5],[7,5],[6,5]], [[5,9],[5,8],[5,7],[5,6]]];
 const CORNER = [[0,0],[9,0],[9,9],[0,9]], START = [0,10,20,30];
 const cell = (p, i, prog) => prog < 0 ? [CORNER[p][0] + (i % 2), CORNER[p][1] + (i >> 1)] : prog >= 40 ? HOME[p][prog - 40] : TRACK[(START[p] + prog) % 40];
-function create(host, onPawn, onDie, onStep) {
-  const T = window.THREE; if (!T) return null;
-  let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
+function create(host, onPawn, onDie, onStep, opts) {
+  const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
+  let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
+  if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Ludo board'); host.appendChild(canvas);
-  let losses = 0;
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); losses++; host.dataset.lost = String(losses); console.warn('3D context lost', losses); });
-  canvas.addEventListener('webglcontextrestored', () => { delete host.dataset.lost; scene.traverse(o => { for (const m of [].concat(o.material || [])) { m.needsUpdate = true; if (m.map) m.map.needsUpdate = true; } }); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
   scene.add(new T.HemisphereLight(0xffffff, 0x442211, .72));
-  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
   const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
   const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
 
@@ -54,7 +53,7 @@ function create(host, onPawn, onDie, onStep) {
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }
   const dieGeo = new T.BoxGeometry(1.15, 1.15, 1.15, 12, 12, 12);
   { const a = dieGeo.attributes.position, v = new T.Vector3(), inner = new T.Vector3(), R = .2, h = .575 - R; for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k); inner.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z))); v.sub(inner).normalize().multiplyScalar(R).add(inner); a.setXYZ(k, v.x, v.y, v.z); } dieGeo.computeVertexNormals(); }
-  const die = shadowed(new T.Mesh(dieGeo, FACE.map(() => new T.MeshStandardMaterial({ roughness: .18, metalness: .1 })))); die.position.set(2.3, .55, 1.35); die.userData.die = true; scene.add(die);
+  const die = shadowed(new T.Mesh(dieGeo, FACE.map(() => new T.MeshStandardMaterial({ roughness: .18, metalness: .1 })))); die.position.set(2.2, .55, 3.4); die.userData.die = true; scene.add(die);
   function dieColors(bg, pip) { die.material.forEach((m, k) => { if (m.map) m.map.dispose(); m.map = faceTex(FACE[k], bg, pip); m.needsUpdate = true; }); }
   const NORMAL = { 3: [1,0,0], 4: [-1,0,0], 1: [0,1,0], 6: [0,-1,0], 2: [0,0,1], 5: [0,0,-1] };
   let spin = null;
@@ -64,19 +63,20 @@ function create(host, onPawn, onDie, onStep) {
     spin = { t: 0, end, axis: new T.Vector3(Math.random() - .5, Math.random() * .4, Math.random() - .5).normalize() };
   }
 
-  /* name badges above each yard */
-  const badges = [0,1,2,3].map(p => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); s.position.set(p === 0 || p === 3 ? -3.25 : 3.25, 1.25, p < 2 ? -2.55 : 2.75); s.scale.set(2.5, .78, 1); s.userData.key = ''; scene.add(s); return s; });
+  /* name badges are ordinary HTML laid over the canvas: nothing extra for the graphics card */
+  host.style.position = 'relative';
+  const badgeAt = [[-3.25, -2.55], [3.25, -2.55], [3.25, 2.75], [-3.25, 2.75]];
+  const badges = [0,1,2,3].map(() => { const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:0;top:0;display:none;align-items:center;gap:6px;padding:3px 12px 3px 4px;border-radius:99px;font:700 14px -apple-system,sans-serif;color:#fff;border:3px solid;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 4px 12px #0008;max-width:160px'; host.appendChild(b); return b; });
   function badge(p, who, color, active) {
-    const s = badges[p]; s.visible = !!who; if (!who) return;
-    const key = [who.name, who.avatar.length, who.avatar.slice(-24), color, active].join('|'); if (key === s.userData.key) return; s.userData.key = key;
-    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
-    g.fillStyle = active ? color : '#160b0be0'; g.beginPath(); g.moveTo(80, 12); g.arcTo(506, 12, 506, 148, 68); g.arcTo(506, 148, 6, 148, 68); g.arcTo(6, 148, 6, 12, 68); g.arcTo(6, 12, 506, 12, 68); g.fill(); g.lineWidth = 8; g.strokeStyle = active ? '#fff' : color; g.stroke();
-    g.fillStyle = '#fff'; g.font = '700 54px -apple-system,sans-serif'; g.textBaseline = 'middle'; g.shadowColor = '#000a'; g.shadowBlur = 8; g.fillText(who.name.slice(0, 13), 150, 82, 335);
-    const done = () => { const old = s.material.map; s.material.map = new T.CanvasTexture(c); s.material.map.encoding = T.sRGBEncoding; s.material.needsUpdate = true; if (old) old.dispose(); };
-    if (who.avatar.startsWith('data:')) { const img = new Image(); img.onload = () => { if (s.userData.key !== key) return; g.save(); g.beginPath(); g.arc(80, 80, 56, 0, 7); g.clip(); g.drawImage(img, 24, 24, 112, 112); g.restore(); done(); }; img.src = who.avatar; }
-    else { g.font = '88px sans-serif'; g.textAlign = 'center'; g.fillText(who.avatar, 80, 86); }
-    done();
+    const b = badges[p]; if (!who) { b.style.display = 'none'; return; } b.style.display = 'flex';
+    const key = who.name + '|' + who.avatar.length + '|' + color + '|' + active; if (b.dataset.key === key) return; b.dataset.key = key;
+    b.style.background = active ? color : '#160b0be8'; b.style.borderColor = active ? '#fff' : color; b.textContent = '';
+    const face = document.createElement('span'); face.style.cssText = 'width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:20px;background:#ffffff30;flex:none';
+    if (who.avatar.startsWith('data:image/jpeg;base64,')) { const im = new Image(); im.src = who.avatar; im.alt = ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; face.appendChild(im); } else face.textContent = who.avatar;
+    const name = document.createElement('span'); name.textContent = who.name.slice(0, 14); name.style.cssText = 'overflow:hidden;text-overflow:ellipsis'; b.append(face, name);
   }
+  const pin = new T.Vector3();
+  function placeBadges() { const w = canvas.clientWidth, h = canvas.clientHeight; badges.forEach((b, p) => { if (b.style.display === 'none') return; pin.set(badgeAt[p][0], 1.2, badgeAt[p][1]).project(camera); b.style.left = (pin.x + 1) / 2 * w + 'px'; b.style.top = (1 - pin.y) / 2 * h + 'px'; }); }
 
   let look = '', azimuth = 0, elevation = 1.0, dist = 18.5, style = 'hop', seen = 0;
   function update(v) {
@@ -111,16 +111,16 @@ function create(host, onPawn, onDie, onStep) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(28, Math.max(12, dist + e.deltaY * .015)); }, { passive: false });
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
   (function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.offsetParent) return;
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.offsetParent) return;
     for (const g of pawns.flat()) { const u = g.userData, leg = u.queue[0];
       if (leg) { u.t = Math.min(1, u.t + dt * (calm ? 100 : leg.speed)); const k = u.t; g.position.lerpVectors(u.from, leg.to, style === 'glide' ? k * k * (3 - 2 * k) : k); g.position.y += Math.sin(Math.PI * k) * (style === 'glide' && leg.step ? 0 : leg.hop);
         g.rotation.y = (style === 'spin' || leg.tumble) ? k * Math.PI * 2 : 0; g.rotation.z = leg.tumble ? Math.sin(Math.PI * k) * 1.2 : 0;
         if (u.t >= 1) { u.queue.shift(); u.t = 0; u.from = g.position.clone(); g.rotation.set(0, 0, 0); if (leg.step && onStep) onStep(); } }
       if (u.ring.visible) { u.ring.scale.setScalar(1 + Math.sin(now / 130) * .13); if (!leg) g.position.y = calm ? 0 : Math.abs(Math.sin(now / 260)) * .16; } else if (!leg) g.position.y = 0; }
     if (spin) { spin.t = Math.min(1, spin.t + dt * (calm ? 100 : 1.35)); const k = 1 - Math.pow(1 - spin.t, 3); die.quaternion.setFromAxisAngle(spin.axis, (1 - k) * Math.PI * 7).multiply(spin.end); die.position.y = .55 + Math.abs(Math.sin(spin.t * Math.PI * 2.5)) * (1 - spin.t) * 3.2; if (spin.t >= 1) spin = null; }
-    const r = dist * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera);
+    const r = dist * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
   })(before);
-  return { update, resize, resetView() { azimuth = 0; elevation = 1.0; dist = 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
+  return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); badges.forEach(b => b.remove()); }, update, resize, resetView() { azimuth = 0; elevation = 1.0; dist = 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
 }
 window.Ludo3D = { create };
 })();

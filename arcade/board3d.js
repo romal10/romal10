@@ -1,15 +1,17 @@
 /* Original 3D chess set drawn with three.js: turned wooden pieces, a carved knight, soft shadows, drag to look around. */
 (function () {
 'use strict';
-function create(host, onSquare) {
-  const T = window.THREE; if (!T) return null;
-  let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+function create(host, onSquare, opts) {
+  const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
+  let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
+  if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D chess board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100);
   scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .55));
-  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -.0004; scene.add(sun);
   const rim = new T.DirectionalLight(0xff7a3d, .45); rim.position.set(7, 4, -8); scene.add(rim);
 
@@ -120,14 +122,14 @@ function create(host, onSquare) {
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
   (function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before;
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before;
     if (!host.offsetParent) return;
     anims = anims.filter(a => { a.t = Math.min(1, a.t + dt * (calm ? 60 : 2.6)); const k = a.t * a.t * (3 - 2 * a.t); a.o.position.lerpVectors(a.from, a.to, k); a.o.position.y += Math.sin(Math.PI * k) * a.hop; if (a.t >= 1 && a.gone) scene.remove(a.o); return a.t < 1; });
     for (let i = 0; i < 64; i++) { const o = live[i]; if (o && !anims.some(a => a.o === o)) o.position.y += ((i === selected ? .28 : 0) - o.position.y) * Math.min(1, dt * 12); }
     for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
     place(); renderer.render(scene, camera);
   })(before);
-  return { update, resetView() { azimuth = flipped ? Math.PI : 0; elevation = .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
+  return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); }, update, resetView() { azimuth = flipped ? Math.PI : 0; elevation = .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
     project(sq) { place(); camera.updateMatrixWorld(); const v = pos(sq).project(camera), q = canvas.getBoundingClientRect(); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height]; } };
 }
 window.Board3D = { create };

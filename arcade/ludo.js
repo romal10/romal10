@@ -16,9 +16,11 @@ const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f�
 const cleanColor = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : d;
 const cleanFace = v => ICONS.includes(v) || v === '🤖' ? v : (typeof v === 'string' && v.length < 24000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '🦁');
 
-let no3d = false;
+let no3d = false, note3d = '';
+function lowGraphics() { let lost = false; try { lost = localStorage.getItem('arcade.lost') === '1'; } catch (e) {} return look.quality === 'low' || (look.quality === 'auto' && lost); }
+function lost3d() { try { localStorage.setItem('arcade.lost', '1'); } catch (e) {} if (view && view.destroy) view.destroy(); view = null; no3d = true; look.flat = true; note3d = '3D was paused to protect your graphics card. Tap "3D view" to try again (Low quality is used next time).'; $('stage').textContent = ''; render(); }
 let me = load('profile', null) || { name: '', avatar: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[0], pid: rid(14) };
-const look = Object.assign({ theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false }, load('look', {}));
+const look = Object.assign({ quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false }, load('look', {}));
 const invite = new URLSearchParams(location.hash.slice(1)).get('room');
 let role = invite ? 'guest' : 'host', mySeat = 0, room, peer = null, hostConn = null, roomId = '', gameId = '', notice = '', timer = 0, view = null, last = null, rollSerial = 0;
 const conns = new Map();                       // seat -> connection (creator only)
@@ -251,9 +253,9 @@ function renderGame() {
   const g = room.game, p = g.turn, s = room.seats[p], mine = myTurn(), can = mine && !L.forfeited(g) ? L.moves(g) : [];
   let fresh = false;
   if (!view) { fresh = true; const hooks = [i => act('move', i), () => act('roll'), () => FX.play('step')];
-    if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks); if (!view) no3d = true; }
+    if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks, { low: lowGraphics(), onLost: lost3d }); if (!view) { no3d = true; look.flat = true; note3d = 'Your browser could not start 3D. The flat board plays the same.'; } }
     if (!view) view = window.Ludo2D.create($('stage'), ...hooks); }
-  $('viewmode').hidden = no3d; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = no3d || !!look.flat;
+  $('viewmode').hidden = !window.THREE; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = !!look.flat; $('note3d').textContent = look.flat ? note3d : '';
   const jump = fresh || !last || last.id !== gameId;
   if (view) { view.resize(); view.update({ seats: g.seats, pieces: g.pieces, turn: g.winner >= 0 ? -1 : p, can, die: g.last, rollSerial: room.rollSerial, jump, colors: room.seats.map(x => x.color), players: room.seats.map((x, k) => g.seats.includes(k) ? x : null), wood: look.wood, dieBg: look.die, diePip: look.pip, style: look.anim }); }
   const die = $('die'), paused = !!room.paused; die.disabled = paused ? role !== 'host' : !(mine && !g.die); die.classList.toggle('ready', !die.disabled); die.textContent = paused ? '▶ Continue' : g.die ? '🎲 ' + g.die : '🎲 Roll';
@@ -293,7 +295,7 @@ $('level').addEventListener('change', () => { room.level = +$('level').value; pu
 $('copy').addEventListener('click', () => { $('link').select(); const ok = () => { $('copy').textContent = 'Copied!'; setTimeout(() => { $('copy').textContent = 'Copy invite link'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText($('link').value).then(ok, () => {}); else { document.execCommand('copy'); ok(); } });
 $('start').addEventListener('click', () => { FX.unlock(); startGame(); });
 $('die').addEventListener('click', () => { if (room.paused && role === 'host') { FX.unlock(); room.paused = false; if (room.mode === 'online') $('link').value = location.origin + location.pathname + '#room=' + roomId; return publish(); } act('roll'); });
-$('viewmode').addEventListener('click', () => { look.flat = !look.flat; $('stage').textContent = ''; view = null; saveLook(); });
+$('viewmode').addEventListener('click', () => { look.flat = !look.flat; if (!look.flat) { no3d = false; note3d = ''; } if (view && view.destroy) view.destroy(); $('stage').textContent = ''; view = null; saveLook(); });
 $('cam').addEventListener('click', () => view && view.resetView()); $('topcam').addEventListener('click', () => view && view.topView());
 function toLobby() { clearTimeout(timer); room.phase = 'lobby'; room.game = null; gameId = ''; publish(); }
 $('relink').addEventListener('click', () => { const url = location.origin + location.pathname + '#room=' + roomId; const ok = () => { $('relink').textContent = 'Copied!'; setTimeout(() => { $('relink').textContent = '🔗 Copy invite link'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => prompt('Invite link', url)); else prompt('Invite link', url); });
@@ -305,7 +307,7 @@ $('howbtn').addEventListener('click', () => $('how').showModal()); $('recbtn').a
 $('wipe').addEventListener('click', () => { if (confirm('Delete all records in this browser?')) { store('records', {}); $('records').close(); } });
 $('mute').addEventListener('click', () => { look.mute = !look.mute; saveLook(); });
 for (const name in THEMES) { const b = button($('themes'), name, null, () => { look.theme = name; look.bg = ''; saveLook(); }); b.style.background = 'linear-gradient(135deg,' + THEMES[name][1] + ',' + THEMES[name][0] + ')'; }
-for (const [id, key] of [['bgcolor', 'bg'], ['wood', 'wood'], ['diebg', 'die'], ['diepip', 'pip'], ['anim', 'anim']]) { $(id).value = look[key] || '#2a0f14'; $(id).addEventListener('input', () => { look[key] = $(id).value; saveLook(); }); }
+for (const [id, key] of [['quality', 'quality'], ['bgcolor', 'bg'], ['wood', 'wood'], ['diebg', 'die'], ['diepip', 'pip'], ['anim', 'anim']]) { $(id).value = look[key] || '#2a0f14'; $(id).addEventListener('input', () => { look[key] = $(id).value; if (key === 'quality') { try { localStorage.removeItem('arcade.lost'); } catch (e) {} if (view && view.destroy) view.destroy(); $('stage').textContent = ''; view = null; } saveLook(); }); }
 window.addEventListener('hashchange', () => location.reload());
 window.__ludo = { room: () => room };
 store('profile', me); applyLook(); room = newRoom(invite ? 'online' : 'romax'); renderMe();

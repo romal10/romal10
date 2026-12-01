@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ludo · Sunset Arcade</title>
 <meta name="description" content="3D Ludo for two to four players: play against RomaX or invite friends by link, with house rules, chat, saved games and records.">
-<link rel="stylesheet" href="ludo.css">
+<link rel="stylesheet" href="ludo.css?v=20261201b">
 </head>
 <body>
 <header>
@@ -37,7 +37,7 @@
       <div id="stage"></div>
       <div class="row" id="pawnbtns"></div>
       <div class="row"><button id="viewmode" type="button">2D view</button><button id="cam" type="button">Reset camera</button><button id="topcam" type="button">Top view</button><button id="relink" type="button" hidden>🔗 Copy invite link</button><button id="saveexit" type="button">💾 Save &amp; leave</button><button id="newgame" type="button">↺ Back to lobby</button></div>
-      <p class="small">Tap the die to roll, tap a glowing pawn to move. Drag to turn the table.</p>
+      <p id="note3d" class="small"></p><p class="small">Tap the die to roll, tap a glowing pawn to move. Drag to turn the table.</p>
     </div>
   </section>
   <aside class="panel" id="chatbox" hidden>
@@ -56,6 +56,7 @@
   <p>Background</p><div class="row" id="themes"></div><label class="row">Own background <input id="bgcolor" type="color"></label>
   <label class="row">Board <input id="wood" type="color"></label>
   <label class="row">Die <input id="diebg" type="color"> Dots <input id="diepip" type="color"></label>
+  <label class="row">Graphics <select id="quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low (safe)</option></select></label>
   <label class="row">Pawn animation <select id="anim"><option value="hop">Hop</option><option value="spin">Spin</option><option value="glide">Glide</option></select></label>
   <form method="dialog"><button class="main">Done</button></form></dialog>
 <dialog id="winbox"><div id="winface" class="face huge"></div><h2 id="wintitle"></h2><p id="winstats"></p><form method="dialog"><button class="main">Hooray!</button></form></dialog>
@@ -63,10 +64,10 @@
 <footer>Online games connect browsers directly using the free PeerJS service. <a href="https://github.com/romal10">Back to M. RomaX</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="ludo-engine.js"></script>
-<script src="ludo-fx.js"></script>
-<script src="ludo-3d.js"></script>
-<script src="ludo-2d.js"></script>
-<script src="ludo.js"></script>
+<script src="ludo-engine.js?v=20261201b"></script>
+<script src="ludo-fx.js?v=20261201b"></script>
+<script src="ludo-3d.js?v=20261201b"></script>
+<script src="ludo-2d.js?v=20261201b"></script>
+<script src="ludo.js?v=20261201b"></script>
 </body>
 </html>
