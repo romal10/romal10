@@ -1,0 +1,30 @@
+/* Synthesised sound effects (no audio files) and celebrations. */
+(function () {
+'use strict';
+let ctx = null, muted = false;
+function audio() { if (muted) return null; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { return null; } return ctx; }
+function tone(freq, at, len, type, vol, slide) { const a = audio(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .02); }
+const SOUNDS = {
+  dice: () => { for (let k = 0; k < 9; k++) tone(180 + Math.random() * 520, k * k * .0075, .05, 'square', .05); },
+  step: () => tone(520, 0, .07, 'triangle', .08, 300),
+  six: () => [659, 880, 1175].forEach((f, k) => tone(f, .5 + k * .08, .18, 'triangle', .12)),
+  hit: () => { tone(420, 0, .45, 'sawtooth', .12, 60); tone(140, .05, .3, 'square', .08, 50); },
+  turn: () => { tone(740, 0, .1, 'sine', .1); tone(988, .1, .16, 'sine', .1); },
+  chat: () => tone(1200, 0, .09, 'sine', .07, 1600),
+  join: () => [523, 659, 784].forEach((f, k) => tone(f, k * .07, .12, 'sine', .09)),
+  win: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, k) => { tone(f, k * .16, k === 7 ? .8 : .15, 'triangle', .16); tone(f / 2, k * .16, .15, 'sine', .08); })
+};
+function party(colors) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60'; document.body.appendChild(c);
+  const g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight; const bits = [], start = performance.now(); let next = 0;
+  for (let i = 0; i < 160; i++) bits.push({ x: Math.random() * c.width, y: -Math.random() * c.height, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, w: 6 + Math.random() * 7, c: colors[i % colors.length], a: Math.random() * 6, life: 999 });
+  (function frame(now) {
+    const age = now - start; g.clearRect(0, 0, c.width, c.height);
+    if (age > next && age < 5200) { next += 420; const x = c.width * (.12 + Math.random() * .76), y = c.height * (.1 + Math.random() * .45), col = colors[Math.floor(Math.random() * colors.length)]; for (let i = 0; i < 70; i++) { const d = i / 70 * 6.283, s = 1.5 + Math.random() * 5; bits.push({ x, y, vx: Math.cos(d) * s, vy: Math.sin(d) * s, w: 4, c: col, a: 0, life: 60, spark: true }); } tone(900, 0, .25, 'sine', .04, 120); }
+    for (const b of bits) { b.x += b.vx; b.y += b.vy; b.a += .12; if (b.spark) { b.vy += .06; b.vx *= .97; b.life--; } if (b.life <= 0) continue; g.globalAlpha = b.spark ? Math.min(1, b.life / 30) : 1; g.fillStyle = b.c; if (b.spark) { g.beginPath(); g.arc(b.x, b.y, 2.6, 0, 7); g.fill(); } else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-b.w / 2, -b.w / 4, b.w, b.w / 2 * Math.abs(Math.cos(b.a)) + 1); g.restore(); } }
+    if (age < 7000) requestAnimationFrame(frame); else c.remove();
+  })(start);
+}
+window.LudoFX = { play: n => SOUNDS[n] && SOUNDS[n](), party, mute(v) { muted = v; }, unlock: audio };
+})();

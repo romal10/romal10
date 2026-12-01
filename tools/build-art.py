@@ -35,7 +35,7 @@ hero = f'''<defs>
 <rect width="1280" height="400" fill="url(#shade)"/>
 </g>
 {T(72,96,"SOFTWARE DEVELOPER",18,"#FFB35C",600,M,'letter-spacing="6"')}
-{T(68,188,"M. Romax",88,"url(#shine)",800,F,'letter-spacing="-2"')}
+{T(68,188,"M. RomaX",88,"url(#shine)",800,F,'letter-spacing="-2"')}
 {T(72,236,"I build products across web, desktop and mobile.",30,"#FFE3C8")}
 {T(72,336,"TypeScript   /   Python   /   Flutter   /   React Native   /   PowerShell",18,"#F3C9A6",500,M)}'''
 
@@ -58,7 +58,7 @@ hero = hero.replace('<defs>', '<defs>' + defs).replace('<style>', '<style>' + cs
 hero = hero.replace('<circle cx="990" cy="212" r="190"', sky + '<circle class="sun" cx="990" cy="212" r="190"')
 hero = hero.replace('<rect width="1280" height="400" fill="url(#shade)"/>', '<rect width="1280" height="400" fill="url(#shade)"/>' + birds + boat)
 hero = hero.replace('.r{{animation:none}}', '*{animation:none!important}').replace('.r{animation:none}', '*{animation:none!important}')
-svg("hero.svg", 1280, 400, hero, "M. Romax, software developer: web, desktop and mobile")
+svg("hero.svg", 1280, 400, hero, "M. RomaX, software developer: web, desktop and mobile")
 
 def card(name, w, h, kicker, title, lines, chips, foot, big=False):
     b = f'<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B0D10"/><stop offset="1" stop-color="#3A160F"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD58A"/><stop offset="1" stop-color="#D9481F"/></linearGradient></defs>'

@@ -99,7 +99,7 @@ function create(host, onSquare) {
     const r = dist * Math.cos(elevation);
     camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.1, 0);
   }
-  function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .76, innerHeight * .8)); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .76, innerHeight * .8)); if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel or pinch to zoom, tap to choose a square */

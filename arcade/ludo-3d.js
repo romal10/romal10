@@ -1,0 +1,126 @@
+/* 3D Ludo table: painted board, turned pawns, a tumbling die and name badges. Needs three.js. */
+(function () {
+'use strict';
+const TRACK = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],[10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]];
+const HOME = [[[1,5],[2,5],[3,5],[4,5]], [[5,1],[5,2],[5,3],[5,4]], [[9,5],[8,5],[7,5],[6,5]], [[5,9],[5,8],[5,7],[5,6]]];
+const CORNER = [[0,0],[9,0],[9,9],[0,9]], START = [0,10,20,30];
+const cell = (p, i, prog) => prog < 0 ? [CORNER[p][0] + (i % 2), CORNER[p][1] + (i >> 1)] : prog >= 40 ? HOME[p][prog - 40] : TRACK[(START[p] + prog) % 40];
+function create(host, onPawn, onDie, onStep) {
+  const T = window.THREE; if (!T) return null;
+  let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
+  const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Ludo board'); host.appendChild(canvas);
+  let losses = 0;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); losses++; host.dataset.lost = String(losses); console.warn('3D context lost', losses); });
+  canvas.addEventListener('webglcontextrestored', () => { delete host.dataset.lost; scene.traverse(o => { for (const m of [].concat(o.material || [])) { m.needsUpdate = true; if (m.map) m.map.needsUpdate = true; } }); });
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
+  scene.add(new T.HemisphereLight(0xffffff, 0x442211, .72));
+  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
+  const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
+
+  /* board painted on a canvas so it follows the chosen colours */
+  const paint = document.createElement('canvas'); paint.width = paint.height = 1100; const tex = new T.CanvasTexture(paint); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+  function paintBoard(colors, wood) {
+    const g = paint.getContext('2d'), U = 100, mid = v => v * U + U / 2;
+    g.fillStyle = wood; g.fillRect(0, 0, 1100, 1100);
+    const shine = g.createRadialGradient(550, 550, 100, 550, 550, 780); shine.addColorStop(0, '#ffffff55'); shine.addColorStop(1, '#00000022'); g.fillStyle = shine; g.fillRect(0, 0, 1100, 1100);
+    g.strokeStyle = '#3a1c1066'; g.lineWidth = 8; g.beginPath(); TRACK.forEach((c, k) => g[k ? 'lineTo' : 'moveTo'](mid(c[0]), mid(c[1]))); g.closePath(); g.stroke();
+    const dot = (c, fill, r) => { g.beginPath(); g.arc(mid(c[0]), mid(c[1]), r || 42, 0, 7); g.fillStyle = fill; g.shadowColor = '#0007'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 5; g.strokeStyle = '#3a1c10'; g.stroke(); };
+    CORNER.forEach((c, p) => { g.fillStyle = colors[p] + '40'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 98, 0, 7); g.fill(); for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], colors[p]); });
+    TRACK.forEach((c, k) => { const p = START.indexOf(k); dot(c, p >= 0 ? colors[p] : '#fffaf0'); if (p >= 0) { g.fillStyle = '#fff'; g.font = '700 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['▶', '▼', '◀', '▲'][p], mid(c[0]), mid(c[1]) + 3); } });
+    HOME.forEach((list, p) => list.forEach(c => dot(c, colors[p], 34)));
+    g.fillStyle = '#3a1c10'; g.font = '700 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 550, 558);
+    tex.needsUpdate = true;
+  }
+  const frameMat = new T.MeshStandardMaterial({ color: 0x4a2312, roughness: .4 });
+  const frame = shadowed(new T.Mesh(new T.BoxGeometry(11.8, .45, 11.8), frameMat)); frame.position.y = -.28; scene.add(frame);
+  const top = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshStandardMaterial({ map: tex, roughness: .55 })); top.rotation.x = -Math.PI / 2; top.position.y = -.048; top.receiveShadow = true; scene.add(top);
+
+  /* pawns */
+  const body = new T.LatheGeometry([[0,0],[.33,0],[.34,.07],[.24,.13],[.13,.42],[.1,.5],[.17,.55],[0,.57]].map(p => new T.Vector2(p[0], p[1])), 32), head = new T.SphereGeometry(.19, 28, 20), halo = new T.RingGeometry(.4, .52, 40);
+  const pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => {
+    const material = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .22, metalness: .2 }), g = new T.Group();
+    g.add(shadowed(new T.Mesh(body, material))); const h = shadowed(new T.Mesh(head, material)); h.position.y = .68; g.add(h);
+    const ring = new T.Mesh(halo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.visible = false; g.add(ring);
+    g.userData = { p, i, material, ring, prog: -1, queue: [], t: 0 }; g.position.copy(at(cell(p, i, -1))); scene.add(g); return g;
+  }));
+
+  /* die: rounded cube with painted pips */
+  const FACE = [3, 4, 1, 6, 2, 5];                 // box face order +x -x +y -y +z -z
+  const PIPS = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
+  function faceTex(v, bg, pip) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(90, 80, 20, 128, 128, 210); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, bg); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    for (const k of PIPS[v]) { const x = 64 + (k % 3) * 64, y = 64 + Math.floor(k / 3) * 64, d = g.createRadialGradient(x, y + 5, 2, x, y, 27); d.addColorStop(0, pip); d.addColorStop(.75, pip); d.addColorStop(1, '#00000088'); g.fillStyle = d; g.beginPath(); g.arc(x, y, v === 1 ? 34 : 25, 0, 7); g.fill(); }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }
+  const dieGeo = new T.BoxGeometry(1.15, 1.15, 1.15, 12, 12, 12);
+  { const a = dieGeo.attributes.position, v = new T.Vector3(), inner = new T.Vector3(), R = .2, h = .575 - R; for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k); inner.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z))); v.sub(inner).normalize().multiplyScalar(R).add(inner); a.setXYZ(k, v.x, v.y, v.z); } dieGeo.computeVertexNormals(); }
+  const die = shadowed(new T.Mesh(dieGeo, FACE.map(() => new T.MeshStandardMaterial({ roughness: .18, metalness: .1 })))); die.position.set(2.3, .55, 1.35); die.userData.die = true; scene.add(die);
+  function dieColors(bg, pip) { die.material.forEach((m, k) => { if (m.map) m.map.dispose(); m.map = faceTex(FACE[k], bg, pip); m.needsUpdate = true; }); }
+  const NORMAL = { 3: [1,0,0], 4: [-1,0,0], 1: [0,1,0], 6: [0,-1,0], 2: [0,0,1], 5: [0,0,-1] };
+  let spin = null;
+  function throwDie(value) {
+    const up = new T.Quaternion().setFromUnitVectors(new T.Vector3(...NORMAL[value]), new T.Vector3(0, 1, 0));
+    const end = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), (Math.random() - .5) * .9).multiply(up);
+    spin = { t: 0, end, axis: new T.Vector3(Math.random() - .5, Math.random() * .4, Math.random() - .5).normalize() };
+  }
+
+  /* name badges above each yard */
+  const badges = [0,1,2,3].map(p => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); s.position.set(p === 0 || p === 3 ? -3.25 : 3.25, 1.25, p < 2 ? -2.55 : 2.75); s.scale.set(2.5, .78, 1); s.userData.key = ''; scene.add(s); return s; });
+  function badge(p, who, color, active) {
+    const s = badges[p]; s.visible = !!who; if (!who) return;
+    const key = [who.name, who.avatar.length, who.avatar.slice(-24), color, active].join('|'); if (key === s.userData.key) return; s.userData.key = key;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
+    g.fillStyle = active ? color : '#160b0be0'; g.beginPath(); g.moveTo(80, 12); g.arcTo(506, 12, 506, 148, 68); g.arcTo(506, 148, 6, 148, 68); g.arcTo(6, 148, 6, 12, 68); g.arcTo(6, 12, 506, 12, 68); g.fill(); g.lineWidth = 8; g.strokeStyle = active ? '#fff' : color; g.stroke();
+    g.fillStyle = '#fff'; g.font = '700 54px -apple-system,sans-serif'; g.textBaseline = 'middle'; g.shadowColor = '#000a'; g.shadowBlur = 8; g.fillText(who.name.slice(0, 13), 150, 82, 335);
+    const done = () => { const old = s.material.map; s.material.map = new T.CanvasTexture(c); s.material.map.encoding = T.sRGBEncoding; s.material.needsUpdate = true; if (old) old.dispose(); };
+    if (who.avatar.startsWith('data:')) { const img = new Image(); img.onload = () => { if (s.userData.key !== key) return; g.save(); g.beginPath(); g.arc(80, 80, 56, 0, 7); g.clip(); g.drawImage(img, 24, 24, 112, 112); g.restore(); done(); }; img.src = who.avatar; }
+    else { g.font = '88px sans-serif'; g.textAlign = 'center'; g.fillText(who.avatar, 80, 86); }
+    done();
+  }
+
+  let look = '', azimuth = 0, elevation = 1.0, dist = 18.5, style = 'hop', seen = 0;
+  function update(v) {
+    const key = v.colors.join() + v.wood + v.dieBg + v.diePip;
+    if (key !== look) { look = key; paintBoard(v.colors, v.wood); dieColors(v.dieBg, v.diePip); pawns.forEach((a, p) => a.forEach(g => g.userData.material.color.set(v.colors[p]).convertSRGBToLinear())); }
+    style = v.style;
+    for (let p = 0; p < 4; p++) {
+      badge(p, v.players[p], v.colors[p], v.turn === p);
+      for (let i = 0; i < 4; i++) {
+        const g = pawns[p][i], u = g.userData, prog = v.pieces[p][i]; g.visible = v.seats.includes(p);
+        u.ring.visible = v.turn === p && v.can.includes(i);
+        if (prog === u.prog) continue;
+        const path = [];
+        if (!v.jump && u.prog >= 0 && prog > u.prog) for (let k = u.prog + 1; k <= prog; k++) path.push({ to: at(cell(p, i, k)), hop: .55, speed: 5.5, step: true });
+        else if (!v.jump && prog < 0) path.push({ to: at(cell(p, i, -1)), hop: 3.2, speed: 1.4, tumble: true });
+        else path.push({ to: at(cell(p, i, prog)), hop: v.jump ? 0 : 1.4, speed: v.jump ? 100 : 2.4 });
+        u.prog = prog; u.queue = path; u.t = 0; u.from = g.position.clone();
+      }
+    }
+    if (v.rollSerial !== seen) { if (v.die && !v.jump) throwDie(v.die); else if (v.die) die.quaternion.setFromUnitVectors(new T.Vector3(...NORMAL[v.die]), new T.Vector3(0, 1, 0)); seen = v.rollSerial; }
+  }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .86, innerHeight * .82)); if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(host);
+  const ray = new T.Raycaster(), points = new Map(); let moved = 0, pinch = 0;
+  canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} points.set(e.pointerId, [e.clientX, e.clientY]); if (points.size === 1) moved = 0; pinch = 0; });
+  canvas.addEventListener('pointermove', e => { const q = points.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; points.set(e.pointerId, [e.clientX, e.clientY]);
+    if (points.size === 2) { const [a, b] = [...points.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = Math.min(28, Math.max(12, dist * pinch / d)); pinch = d; moved = 99; return; }
+    moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { azimuth -= dx * .008; elevation = Math.min(1.5, Math.max(.45, elevation + dy * .006)); } });
+  canvas.addEventListener('pointercancel', e => points.delete(e.pointerId));
+  canvas.addEventListener('pointerup', e => { points.delete(e.pointerId); if (moved > 6 || points.size) return; const q = canvas.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - q.left) / q.width * 2 - 1, y: -(e.clientY - q.top) / q.height * 2 + 1 }, camera);
+    for (const hit of ray.intersectObjects([die, ...pawns.flat().filter(g => g.visible)], true)) { let o = hit.object; while (o && !o.userData.die && o.userData.i === undefined) o = o.parent; if (!o) continue; if (o.userData.die) return onDie(); if (o.userData.ring.visible) return onPawn(o.userData.i); } onDie(); });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(28, Math.max(12, dist + e.deltaY * .015)); }, { passive: false });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
+  (function frame(now) {
+    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.offsetParent) return;
+    for (const g of pawns.flat()) { const u = g.userData, leg = u.queue[0];
+      if (leg) { u.t = Math.min(1, u.t + dt * (calm ? 100 : leg.speed)); const k = u.t; g.position.lerpVectors(u.from, leg.to, style === 'glide' ? k * k * (3 - 2 * k) : k); g.position.y += Math.sin(Math.PI * k) * (style === 'glide' && leg.step ? 0 : leg.hop);
+        g.rotation.y = (style === 'spin' || leg.tumble) ? k * Math.PI * 2 : 0; g.rotation.z = leg.tumble ? Math.sin(Math.PI * k) * 1.2 : 0;
+        if (u.t >= 1) { u.queue.shift(); u.t = 0; u.from = g.position.clone(); g.rotation.set(0, 0, 0); if (leg.step && onStep) onStep(); } }
+      if (u.ring.visible) { u.ring.scale.setScalar(1 + Math.sin(now / 130) * .13); if (!leg) g.position.y = calm ? 0 : Math.abs(Math.sin(now / 260)) * .16; } else if (!leg) g.position.y = 0; }
+    if (spin) { spin.t = Math.min(1, spin.t + dt * (calm ? 100 : 1.35)); const k = 1 - Math.pow(1 - spin.t, 3); die.quaternion.setFromAxisAngle(spin.axis, (1 - k) * Math.PI * 7).multiply(spin.end); die.position.y = .55 + Math.abs(Math.sin(spin.t * Math.PI * 2.5)) * (1 - spin.t) * 3.2; if (spin.t >= 1) spin = null; }
+    const r = dist * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera);
+  })(before);
+  return { update, resize, resetView() { azimuth = 0; elevation = 1.0; dist = 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
+}
+window.Ludo3D = { create };
+})();

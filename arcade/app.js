@@ -4,7 +4,7 @@
 const $ = id => document.getElementById(id);
 const { games, think } = window.Arcade;
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
-const MODES = { cpu: 'vs Computer', local: 'Two on one screen', online: 'Friend by link', team: 'Team up vs Computer' };
+const MODES = { cpu: 'Play against RomaX', local: 'Two on one screen', online: 'Friend by link', team: 'Team up vs RomaX' };
 const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gold', 'Red'] };
 const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
@@ -87,9 +87,9 @@ function render() {
   const name = NAMES[gid];
   let text;
   if (notice) text = notice;
-  else if (end) { text = end.winner < 0 ? 'Draw: ' + end.why : (mode === 'team' ? (end.winner === 0 ? 'Your team wins' : 'The computer wins') : name[end.winner] + ' wins') + ' (' + end.why + ')'; }
+  else if (end) { text = end.winner < 0 ? 'Draw: ' + end.why : (mode === 'team' ? (end.winner === 0 ? 'Your team wins' : 'RomaX wins') : name[end.winner] + ' wins') + ' (' + end.why + ')'; }
   else if (who === 'wait') text = role === 'guest' ? 'Connecting to your friend…' : 'Send the invite link. Waiting for your friend…';
-  else if (who === 'cpu') text = 'The computer is thinking…';
+  else if (who === 'cpu') text = 'RomaX is thinking…';
   else if (who === 'friend') text = (mode === 'team' ? "Your teammate's turn" : "Your friend's turn") + ' (' + name[state.turn] + ')';
   else text = (mode === 'local' ? name[state.turn] + ' to move' : 'Your turn (' + name[state.turn] + ')') + (gid === 'chess' && g.check(state) ? ' · Check!' : '');
   if (!end && gid === 'reversi') text += '  ·  ' + name[0] + ' ' + state.b.filter(x => x === 0).length + ' – ' + state.b.filter(x => x === 1).length + ' ' + name[1];

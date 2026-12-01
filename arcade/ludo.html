@@ -3,55 +3,70 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ludo · Sunset Arcade</title>
-<meta name="description" content="Ludo for two to four players: against the computer, on one screen, or with friends by link.">
-<style>
-:root{--ink:#fff1e2;--soft:#e0bda2;--line:#6e2f1c;--sun:#ffb35c;--hot:#e4572b}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:linear-gradient(#2a0f14,#8a2e17 38%,#2b100d 62%,#150a0c);background-attachment:fixed;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:860px;margin:0 auto;padding:24px 16px 48px}h1{margin:0;font-size:clamp(28px,5.5vw,46px);letter-spacing:-1px}h1+p{margin:4px 0 18px;color:var(--soft)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button,select,.chip{font:inherit;color:var(--ink);background:#3a1812;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s}
-button:hover:not(:disabled),.chip:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0008}button:disabled{opacity:.55;cursor:default}
-button[aria-pressed=true],button.main{background:linear-gradient(90deg,var(--sun),var(--hot));color:#1b0a06;border-color:transparent;font-weight:700}
-button:focus-visible,select:focus-visible,.pawn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.panel{background:#24100fd9;border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px}
-#share{margin-top:10px}#link{flex:1;min-width:200px;font:13px ui-monospace,Menlo,monospace;background:#120807;color:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
-#status{font-size:20px;font-weight:700;flex:1;min-width:220px;min-height:30px}
-#die{width:76px;height:76px;border-radius:18px;padding:10px;background:#fff6e6;border:3px solid var(--sun);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);opacity:1!important}
-#die i{width:12px;height:12px;border-radius:50%;background:#2a0f14;place-self:center;visibility:hidden}#die i.on{visibility:visible}
-#die.ready{animation:wiggle 1s ease-in-out infinite;box-shadow:0 0 26px var(--sun)}@keyframes wiggle{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
-#die.rolling{animation:spin .5s linear}@keyframes spin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}
-#board{display:block;width:min(100%,620px,82vh);margin:12px auto 0;filter:drop-shadow(0 20px 30px #000a)}
-.pawn{transition:transform .5s cubic-bezier(.4,1.5,.5,1)}.pawn.can{cursor:pointer}.pawn.can .halo{opacity:1;animation:halo .7s ease-in-out infinite alternate}.halo{opacity:0}@keyframes halo{to{r:.52}}
-#seats{margin-top:10px;justify-content:center;font-size:14px;color:var(--soft)}#seats span{display:flex;align-items:center;gap:6px}#seats b{width:13px;height:13px;border-radius:50%;display:inline-block}
-.spark{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
-footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{color:var(--sun)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta name="description" content="3D Ludo for two to four players: play against RomaX or invite friends by link, with house rules, chat, saved games and records.">
+<link rel="stylesheet" href="ludo.css">
 </head>
 <body>
+<header>
+  <div><h1>Ludo Royale</h1><p>The classic “don't get angry” race · by M. RomaX</p></div>
+  <nav class="row"><button id="howbtn" type="button">❓ How to play</button><button id="recbtn" type="button">🏆 Records</button><button id="stylebtn" type="button">🎨 Style</button><button id="mute" type="button" aria-pressed="false">🔊 Sound</button><a class="chip" href="index.html">♞ Chess &amp; more</a></nav>
+</header>
 <main>
-  <h1>Ludo</h1>
-  <p>The classic “don't get angry” race for two to four players.</p>
-  <div class="row"><a class="chip" href="index.html">♞ Chess &amp; more</a></div>
-  <section class="panel">
-    <div class="row"><div class="row" id="modes" role="group" aria-label="Opponent"></div></div>
-    <div class="row" style="margin-top:10px">
-      <select id="players" aria-label="Number of players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select>
-      <select id="level" aria-label="Computer strength"><option value="0">Relaxed</option><option value="1" selected>Clever</option><option value="2">Tough</option></select>
-      <button id="again" class="main" type="button">New game</button>
+  <section id="lobby">
+    <div class="panel">
+      <h2>1 · Who are you?</h2>
+      <div class="row"><span id="myface" class="face"></span><input id="myname" maxlength="16" aria-label="Your name" placeholder="Your name"><input id="mycolor" type="color" aria-label="Your pawn colour"></div>
+      <div class="row" id="icons" role="group" aria-label="Choose an icon"></div>
+      <label class="chip">📷 Upload a photo<input id="photo" type="file" accept="image/*" hidden></label>
+      <p class="small">Your photo is shrunk, kept in this browser and shown to the players at your table.</p>
     </div>
-    <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main" type="button">Copy invite link</button></div>
+    <div class="panel host">
+      <h2>2 · How do you want to play?</h2>
+      <div class="row" id="modes" role="group" aria-label="Game mode"></div>
+      <div class="row"><select id="players" aria-label="Number of players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select><select id="level" aria-label="RomaX strength"><option value="0">Relaxed RomaX</option><option value="1" selected>Clever RomaX</option><option value="2">Tough RomaX</option></select></div>
+      <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main" type="button">Copy invite link</button></div>
+    </div>
+    <div class="panel wide"><h2>3 · Players</h2><div id="seats"></div></div>
+    <div class="panel wide"><h2>4 · Rules of this table</h2><p class="small">The creator decides who may change each rule: <b>Everyone</b>, <b>Only creator</b>, or <b>Locked</b>. Rules freeze when the game starts.</p><div id="rules"></div></div>
+    <div class="panel wide center"><button id="start" class="main big" type="button">▶ Start game</button><p id="waiting" hidden>Waiting for the creator to start…</p></div>
+    <div class="panel wide" id="savedbox" hidden><h2>💾 Saved games</h2><div id="saved"></div></div>
   </section>
-  <section class="panel">
-    <div class="row"><button id="die" type="button" aria-label="Roll the die"></button><div id="status" aria-live="polite"></div></div>
-    <svg id="board" viewBox="-0.2 -0.2 11.4 11.4" role="group" aria-label="Ludo board"></svg>
-    <div class="row" id="seats"></div>
+  <section id="game" hidden>
+    <div class="panel">
+      <div class="row"><button id="die" type="button" class="main big">🎲 Roll</button><div id="status" aria-live="polite"></div></div>
+      <div id="stage"></div>
+      <div class="row" id="pawnbtns"></div>
+      <div class="row"><button id="viewmode" type="button">2D view</button><button id="cam" type="button">Reset camera</button><button id="topcam" type="button">Top view</button><button id="relink" type="button" hidden>🔗 Copy invite link</button><button id="saveexit" type="button">💾 Save &amp; leave</button><button id="newgame" type="button">↺ Back to lobby</button></div>
+      <p class="small">Tap the die to roll, tap a glowing pawn to move. Drag to turn the table.</p>
+    </div>
   </section>
-  <footer>Rules: a six brings a pawn out and rolls again. With no pawn on the way you get three tries. Land on a rival to send it back.<br>Online games connect browsers directly using the free PeerJS service. <a href="https://github.com/romal10">Back to M. Romax</a></footer>
+  <aside class="panel" id="chatbox" hidden>
+    <h2>💬 Table chat</h2>
+    <ul id="log" aria-live="polite"></ul>
+    <div class="row" id="reacts" role="group" aria-label="Send a reaction"></div>
+    <form id="chatform" class="row"><select id="to" aria-label="Send to"></select><input id="msg" maxlength="200" placeholder="Say something…" aria-label="Message"><button class="main">Send</button></form>
+    <p class="small">Private messages pass through the table creator's browser.</p>
+  </aside>
 </main>
-<script src="ludo-engine.js"></script>
+<dialog id="how"><h2>How the game works</h2>
+  <ol><li>Each player has four pawns waiting in a corner.</li><li>Roll the die. A <b>six</b> brings a pawn onto your start field.</li><li>Move clockwise by the number you roll.</li><li>Land exactly on a rival to send it back to its corner.</li><li>After a full lap, move into your coloured home row.</li><li>The first player with all four pawns home wins.</li></ol>
+  <p>House rules (exact moves, extra rolls, compulsory capture and more) are set for each table before the game starts.</p><form method="dialog"><button class="main">Let's play</button></form></dialog>
+<dialog id="records"><h2>🏆 Hall of fame</h2><p class="small">Kept in this browser. Score = 100 per win + 10 per capture.</p><div id="board-records"></div><form method="dialog" class="row"><button class="main">Close</button><button id="wipe" type="button">Clear records</button></form></dialog>
+<dialog id="stylebox"><h2>🎨 Your style</h2>
+  <p>Background</p><div class="row" id="themes"></div><label class="row">Own background <input id="bgcolor" type="color"></label>
+  <label class="row">Board <input id="wood" type="color"></label>
+  <label class="row">Die <input id="diebg" type="color"> Dots <input id="diepip" type="color"></label>
+  <label class="row">Pawn animation <select id="anim"><option value="hop">Hop</option><option value="spin">Spin</option><option value="glide">Glide</option></select></label>
+  <form method="dialog"><button class="main">Done</button></form></dialog>
+<dialog id="winbox"><div id="winface" class="face huge"></div><h2 id="wintitle"></h2><p id="winstats"></p><form method="dialog"><button class="main">Hooray!</button></form></dialog>
+<div id="floaties" aria-hidden="true"></div>
+<footer>Online games connect browsers directly using the free PeerJS service. <a href="https://github.com/romal10">Back to M. RomaX</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="ludo-engine.js"></script>
+<script src="ludo-fx.js"></script>
+<script src="ludo-3d.js"></script>
+<script src="ludo-2d.js"></script>
 <script src="ludo.js"></script>
 </body>
 </html>
