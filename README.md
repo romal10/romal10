@@ -1,4 +1,4 @@
-<a href="https://github.com/romal10/cv-studio-desktop">Romal<img src="assets/hero.svg" alt="Romal, software developer: web, desktop and mobile" width="100%"></a>
+<a href="https://github.com/romal10/cv-studio-desktop"><img src="assets/hero.svg" alt="Romal, software developer: web, desktop and mobile" width="100%"></a>
 
 ## Featured work
 
