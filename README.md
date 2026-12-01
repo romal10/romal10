@@ -1,25 +1,25 @@
-### M.R (`@romal10`) — Personal Dev Lab & WIP Prototypes
+<a href="https://github.com/romal10/cv-studio-desktop"><img src="assets/hero.svg" alt="M.R, software developer: web, desktop and mobile" width="100%"></a>
 
-Independent developer sharing free utilities, automation scripts, and early-stage software prototypes.
+## Featured work
+
+<a href="https://romal10.github.io/cv-studio-desktop/"><img src="assets/cv-studio.svg" alt="CV Studio: CVs, job applications and career tools. Download page" width="100%"></a>
+
+<p>
+<a href="https://drive-operations.expo.app"><img src="assets/drive-operations.svg" alt="Drive Operations: vehicle transfer management and invoicing. Live app" width="49%"></a>
+<a href="https://romal10.github.io/steuer-assistant-download/"><img src="assets/steuer-assistant.svg" alt="Steuer-Assistant: local-first tax document assistant. Downloads" width="49%"></a>
+</p>
+
+<sub>Application source code is private; these links lead to downloads and live apps.</sub>
+
+## What I work on
+
+| Area | Focus | Tools |
+|:--|:--|:--|
+| **Web** | Product front ends and services | TypeScript · React · Next.js · Node.js · PostgreSQL |
+| **Mobile & desktop** | Installable, cross-platform apps | React Native (Expo) · Flutter · PWA |
+| **AI & documents** | Local-first assistants and OCR | Python · Ollama |
+| **Automation** | Scripting, identity and access workflows | PowerShell · Azure |
 
 ---
 
-### Current Focus & Experiments
-
-- **Automation & Scripts** — PowerShell utilities, identity/access workflows, and developer tools.
-- **Web & Mobile Prototypes (WIP)** — Early-stage apps exploring scheduling, logistics, and career workflows. Some booking and interactive modules are still under active development and are not finished or guaranteed services.
-- **AI & Workflow Labs** — Experimental integrations and local tooling tests.
-
----
-
-### Tech Stack
-
-`TypeScript` · `React` · `Next.js` · `React Native (Expo)` · `Node.js` · `PostgreSQL` · `PowerShell` · `Azure`
-
----
-
-### Disclaimer
-
-- All repositories and linked prototypes here are shared **free of charge** as personal, experimental work.
-- Features marked **WIP** or **Beta** are incomplete and subject to change or downtime at any time.
-- Everything is provided **"as is"** without warranty—use at your own risk.
+<sub>Projects are shared free of charge and provided "as is", without warranty. Pre-release and work-in-progress features may change.</sub>
