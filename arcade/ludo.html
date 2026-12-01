@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ludo · Sunset Arcade</title>
 <meta name="description" content="3D Ludo for two to four players: play against RomaX or invite friends by link, with house rules, chat, saved games and records.">
-<link rel="stylesheet" href="ludo.css?v=20261201c">
+<link rel="stylesheet" href="ludo.css?v=20261201e">
+<link rel="stylesheet" href="social.css?v=20261201e">
 </head>
 <body>
 <header>
@@ -24,7 +25,7 @@
       <h2>2 · How do you want to play?</h2>
       <div class="row" id="modes" role="group" aria-label="Game mode"></div>
       <div class="row"><select id="players" aria-label="Number of players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select><select id="level" aria-label="RomaX strength"><option value="0">Relaxed RomaX</option><option value="1" selected>Clever RomaX</option><option value="2">Tough RomaX</option></select></div>
-      <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main" type="button">Copy invite link</button></div>
+      <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><span id="sharebtns" class="sharebtns"></span></div>
     </div>
     <div class="panel wide"><h2>3 · Players</h2><div id="seats"></div></div>
     <div class="panel wide"><h2>4 · Rules of this table</h2><p class="small">The creator decides who may change each rule: <b>Everyone</b>, <b>Only creator</b>, or <b>Locked</b>. Rules freeze when the game starts.</p><div id="rules"></div></div>
@@ -33,12 +34,17 @@
   </section>
   <section id="game" hidden>
     <div class="panel">
+      <div id="turn" class="turnbanner" aria-live="polite"><span id="turnface" class="face"></span><div><b id="turnname"></b><small id="turnhint"></small></div></div>
       <div class="row"><button id="die" type="button" class="main big">🎲 Roll</button><div id="status" aria-live="polite"></div></div>
-      <div id="stage"></div>
+      <div id="board-wrap"><div id="stage"></div><div id="tags"></div></div>
       <div class="row" id="pawnbtns"></div>
-      <div class="row"><button id="viewmode" type="button">2D view</button><button id="cam" type="button">Reset camera</button><button id="topcam" type="button">Top view</button><button id="relink" type="button" hidden>🔗 Copy invite link</button><button id="saveexit" type="button">💾 Save &amp; leave</button><button id="newgame" type="button">↺ Back to lobby</button></div>
-      <p id="note3d" class="small"></p><p class="small">Tap the die to roll, tap a glowing pawn to move. Drag to turn the table.</p>
+      <div class="helpbar"><button id="hintbtn" type="button" aria-pressed="false">💡 Hints: off</button><button id="joker" type="button">🃏 Joker (3)</button><button id="tagreset" type="button" title="Put the name tags back in their corners">↺ Name tags</button></div>
+      <p class="hintline" id="hint" aria-live="polite"></p>
+      <div class="row"><button id="viewmode" type="button">2D view</button><button id="cam" type="button">Reset camera</button><button id="topcam" type="button">Top view</button><button id="saveexit" type="button">💾 Save &amp; leave</button><button id="newgame" type="button">↺ Back to lobby</button></div>
+      <div class="sharebtns" id="gameshare" hidden></div>
+      <p id="note3d" class="small"></p><p class="small">Tap the die to roll, tap a glowing pawn to move. Drag to turn the table. Drag the name tags anywhere you like: everybody arranges their own screen.</p>
     </div>
+    <div class="panel" id="progress"><h2>📊 Race to the finish</h2><div class="bars" id="bars"></div><div id="trend"></div><div class="legend" id="tlegend"></div><p class="small">Progress counts every pawn's steps towards home. The 👑 marks who is furthest ahead.</p></div>
   </section>
   <aside class="panel" id="chatbox" hidden>
     <h2>💬 Table chat</h2>
@@ -64,10 +70,11 @@
 <footer>Online games connect browsers directly using the free PeerJS service. <a href="https://github.com/romal10">Back to M. RomaX</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="ludo-engine.js?v=20261201c"></script>
-<script src="ludo-fx.js?v=20261201c"></script>
-<script src="ludo-3d.js?v=20261201c"></script>
-<script src="ludo-2d.js?v=20261201c"></script>
-<script src="ludo.js?v=20261201c"></script>
+<script src="social.js?v=20261201e"></script>
+<script src="ludo-engine.js?v=20261201e"></script>
+<script src="ludo-fx.js?v=20261201e"></script>
+<script src="ludo-3d.js?v=20261201e"></script>
+<script src="ludo-2d.js?v=20261201e"></script>
+<script src="ludo.js?v=20261201e"></script>
 </body>
 </html>

@@ -29,3 +29,17 @@ dialog{max-width:min(560px,92vw);color:var(--ink);background:linear-gradient(160
 footer{color:var(--soft);font-size:13px;text-align:center}a{color:var(--a1)}
 @media(max-width:860px){main.chatting,#lobby{grid-template-columns:minmax(0,1fr)}#chatbox{position:static}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#game{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.turnbanner{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 12px;margin-bottom:10px;border-radius:20px;background:#0000008a;border:3px solid var(--tc,#ffd36e);box-shadow:inset 10px 0 0 var(--tc,#ffd36e);transition:box-shadow .4s,border-color .4s}
+.turnbanner .face{width:54px;height:54px;font-size:32px;border-color:var(--tc,#fff)}.turnbanner b{display:block;font-size:clamp(19px,4vw,26px);line-height:1.15}.turnbanner small{font-size:15px;color:var(--soft)}
+.turnbanner.mine{animation:yourturn .9s ease-in-out infinite alternate}.turnbanner.over{box-shadow:inset 10px 0 0 var(--tc),0 0 34px var(--tc)}
+@keyframes yourturn{to{box-shadow:inset 10px 0 0 var(--tc),0 0 34px 6px var(--tc)}}
+#board-wrap{position:relative;border-radius:18px;transition:box-shadow .4s;margin:54px 0}#board-wrap.on{box-shadow:0 0 0 4px var(--tc),0 0 36px var(--tc)}
+#tags{position:absolute;inset:0;pointer-events:none;z-index:5}
+.nametag{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 8px;border-radius:99px;background:#000000b0;border:3px solid var(--tc);max-width:48%;opacity:.82;transition:opacity .3s;font-size:14px;line-height:1.2}
+.nametag .face{width:34px;height:34px;font-size:20px;border-width:2px;border-color:var(--tc)}.nametag div{min-width:0}.nametag b,.nametag small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nametag small{color:var(--soft);font-size:12px}
+.nametag.at0{left:0;top:-48px}.nametag.at1{right:0;top:-48px}.nametag.at2{right:0;bottom:-48px}.nametag.at3{left:0;bottom:-48px}
+.nametag.now{opacity:1;z-index:7;background:#000000dd;box-shadow:0 0 0 3px #fff,0 0 26px 6px var(--tc);animation:nowpulse .8s ease-in-out infinite alternate}.nametag.now small{color:#fff;font-weight:700}
+@keyframes nowpulse{to{scale:1.1}}
+@media(max-width:560px){.nametag small{display:none}.nametag{padding:4px 10px 4px 6px}}

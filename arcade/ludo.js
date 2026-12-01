@@ -2,7 +2,7 @@
    The table creator's browser is the referee. Guests send requests; everything received is checked before use. */
 (function () {
 'use strict';
-const L = window.Ludo, FX = window.LudoFX, $ = id => document.getElementById(id);
+const L = window.Ludo, FX = window.LudoFX, Social = window.Social, $ = id => document.getElementById(id);
 const COLORS = ['#e5482d', '#3d8bfd', '#2fae62', '#f2b21b'];
 const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟'], REACTS = ['👏','😂','😮','😡','🎉','❤️','🍀','🐌'];
 const THEMES = { Sunset: ['#2a0f14','#8a2e17','#150a0c'], Ocean: ['#04202e','#0b6e8c','#03121c'], Forest: ['#0c2314','#2f7a46','#07140c'], Night: ['#0d0d26','#3c2a78','#07070f'], Candy: ['#4a1142','#c23c82','#23103a'], Slate: ['#1c232b','#4a5a6a','#0e1216'] };
@@ -20,7 +20,7 @@ let no3d = false, note3d = '';
 function lowGraphics() { let lost = false; try { lost = localStorage.getItem('arcade.lost') === '1'; } catch (e) {} return look.quality === 'low' || (look.quality === 'auto' && lost); }
 function lost3d() { try { localStorage.setItem('arcade.lost', '1'); } catch (e) {} if (view && view.destroy) view.destroy(); view = null; no3d = true; look.flat = true; note3d = '3D was paused to protect your graphics card. Tap "3D view" to try again (Low quality is used next time).'; $('stage').textContent = ''; render(); }
 let me = load('profile', null) || { name: '', avatar: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[0], pid: rid(14) };
-const look = Object.assign({ quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false }, load('look', {}));
+const look = Object.assign({ quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false, hints: false }, load('look', {}));
 const invite = new URLSearchParams(location.hash.slice(1)).get('room');
 let role = invite ? 'guest' : 'host', mySeat = 0, room, peer = null, hostConn = null, roomId = '', gameId = '', notice = '', timer = 0, view = null, last = null, rollSerial = 0;
 const conns = new Map();                       // seat -> connection (creator only)
@@ -249,9 +249,71 @@ function renderLobby() {
   for (const s of list) { if (!s.room || !s.room.seats || !s.room.game) continue; const row = document.createElement('div'); row.className = 'save'; const t = document.createElement('span'); t.textContent = new Date(s.when).toLocaleString() + ' · ' + s.room.game.seats.map(p => cleanName(s.room.seats[p].name, '?')).join(', '); row.appendChild(t);
     button(row, 'Continue', null, () => resume(s)); button(row, 'Delete', null, () => { store('saves', load('saves', []).filter(x => x.id !== s.id)); render(); }); saved.appendChild(row); }
 }
+/* ---------- turn banner, name tags, progress, hints and Joker ---------- */
+const MAXP = 170, progress = (g, p) => g.pieces[p].reduce((a, x) => a + (x < 0 ? 0 : x + 1), 0), pct = (g, p) => Math.round(progress(g, p) / MAXP * 100), homeCount = (g, p) => g.pieces[p].filter(x => x >= 40).length;
+let trend = { id: '', key: '', pts: [] }, jokers = 3, jokerKey = '', hintCache = { key: '', best: -1, why: '' }, tagEls = {};
+const helpOk = () => room.mode !== 'online';
+const stateKey = g => gameId + ':' + g.turns.join('.') + ':' + g.pieces.map(a => a.join(',')).join('|') + ':' + g.die;
+function explain(g, i) {
+  const p = g.turn, a = g.pieces[p][i], n = L.move(g, i), t = n.pieces[p][i];
+  if (n.winner === p) return 'brings your last pawn home. You win!';
+  const parts = [];
+  if (n.hit >= 0) parts.push('sends ' + room.seats[n.hit].name + "'s pawn back to the yard");
+  if (a < 0) parts.push('brings a new pawn into the game'); else if (a < 40 && t >= 40) parts.push('moves it into your home row, safe at last');
+  if (!parts.length) parts.push(t >= 40 ? 'moves deeper into your home row' : 'takes your pawn ' + g.die + ' fields closer to home');
+  return parts.join(' and ') + '.';
+}
+function tipFor(g, can, mine) {
+  if (!helpOk() || !mine || !g.die || !can.length) return null;
+  const key = stateKey(g); if (!(look.hints || jokerKey === key)) return null;
+  if (hintCache.key !== key) { const best = can.length === 1 ? can[0] : L.think(g, 2); hintCache = { key, best, why: explain(g, best) }; }
+  return hintCache;
+}
+function renderHelp(g, tip, mine) {
+  const ok = helpOk(), hb = $('hintbtn'), box = $('hint');
+  hb.textContent = '💡 Hints: ' + (look.hints ? 'on' : 'off'); hb.setAttribute('aria-pressed', String(!!look.hints)); hb.disabled = !ok;
+  $('joker').textContent = '🃏 Joker (' + jokers + ')'; $('joker').disabled = !ok || jokers <= 0 || !(mine && g.die && L.moves(g).length && !L.forfeited(g)) || jokerKey === stateKey(g);
+  box.className = 'hintline' + (ok ? '' : ' off'); box.textContent = !ok ? 'Hints and the Joker are off in games against friends, so it stays fair.' : tip ? '💡 Hint: move pawn ' + (tip.best + 1) + '. It ' + tip.why : '';
+}
+function renderTurn(g, p, s, mine, can) {
+  const b = $('turn'), w = g.winner >= 0 ? room.seats[g.winner] : s, you = isMine(p) && room.mode !== 'local', cpu = s.kind === 'cpu';
+  b.style.setProperty('--tc', w.color); b.classList.toggle('mine', mine && g.winner < 0); b.classList.toggle('over', g.winner >= 0);
+  $('board-wrap').style.setProperty('--tc', w.color); $('board-wrap').classList.toggle('on', g.winner < 0 && !room.paused);
+  $('turnface').replaceWith(Object.assign(faceNode(w.avatar), { id: 'turnface' })); $('turnface').style.borderColor = w.color;
+  $('turnname').textContent = g.winner >= 0 ? '🏆 ' + w.name + ' wins!' : you ? '▶ Your turn, ' + s.name + '!' : '▶ ' + s.name + "'s turn";
+  $('turnhint').textContent = g.winner >= 0 ? 'Congratulations!' : room.paused ? 'The game is paused.' : g.die ? (L.forfeited(g) ? 'Third six: this turn is lost.' : !L.moves(g).length ? 'Rolled ' + g.die + ': no pawn can move.' : mine ? 'Rolled ' + g.die + '. Pick a glowing pawn.' : s.name + ' rolled ' + g.die + (cpu ? ' and is choosing…' : '.')) : mine ? 'Tap the die to roll. 🎲' : cpu ? s.name + ' is about to roll…' : 'Waiting for ' + s.name + ' to roll…';
+}
+function renderTags(g, p) {
+  const host = $('tags');
+  for (const k of Object.keys(tagEls)) if (!g.seats.includes(+k)) { tagEls[k].remove(); delete tagEls[k]; }
+  for (const q of g.seats) {
+    const s = room.seats[q]; let el = tagEls[q];
+    if (!el) { el = tagEls[q] = document.createElement('div'); el.className = 'nametag at' + q; host.appendChild(el); Social.drag(el, 'ludo.tag.' + q); }
+    const now = g.winner < 0 && q === p, box = document.createElement('div'), nm = document.createElement('b'), sm = document.createElement('small');
+    nm.textContent = s.name; sm.textContent = now ? (g.die ? '🎲 rolled ' + g.die : '🎲 rolls now') : pct(g, q) + '% · ' + homeCount(g, q) + ' home'; box.append(nm, sm);
+    el.textContent = ''; el.append(faceNode(s.avatar), box); el.style.setProperty('--tc', s.color); el.classList.toggle('now', now);
+  }
+}
+function clearTags() { for (const k of Object.keys(tagEls)) tagEls[k].remove(); tagEls = {}; Social.forget('ludo.tag.'); }
+function renderProgress(g) {
+  if (trend.id !== gameId) trend = { id: gameId, key: '', pts: [] };
+  const key = g.pieces.map(a => a.join()).join('|');
+  if (trend.key !== key) { trend.key = key; trend.pts.push(g.seats.map(p => pct(g, p))); if (trend.pts.length > 400) trend.pts.shift(); }
+  const ranked = g.seats.slice().sort((a, b) => progress(g, b) - progress(g, a)), lead = progress(g, ranked[0]) > progress(g, ranked[1]) ? ranked[0] : -1, bars = $('bars'); bars.textContent = '';
+  for (const p of g.seats) {
+    const s = room.seats[p], row = document.createElement('div'), nm = document.createElement('b'), tr = document.createElement('div'), f = document.createElement('div'), sm = document.createElement('small');
+    row.className = 'brow' + (p === lead ? ' lead' : ''); nm.textContent = s.name; tr.className = 'track'; f.className = 'fill'; f.style.cssText = '--c:' + s.color + ';width:' + pct(g, p) + '%'; tr.appendChild(f);
+    sm.textContent = pct(g, p) + '% · ' + homeCount(g, p) + '/4 home · ' + g.captures[p] + ' 💥'; row.append(faceNode(s.avatar), nm, tr, sm); bars.appendChild(row);
+  }
+  const pts = trend.pts.length > 1 ? trend.pts : trend.pts.concat(trend.pts);
+  Social.chart($('trend'), { series: g.seats.map((p, i) => ({ color: room.seats[p].color, pts: pts.map(r => r[i]) })), min: 0, max: 100, label: 'Progress of every player over the game' });
+  const lg = $('tlegend'); lg.textContent = '';
+  for (const p of g.seats) { const e = document.createElement('span'), dot = document.createElement('i'); dot.style.background = room.seats[p].color; e.append(dot, room.seats[p].name); lg.appendChild(e); }
+}
+
 function renderGame() {
   const g = room.game, p = g.turn, s = room.seats[p], mine = myTurn(), can = mine && !L.forfeited(g) ? L.moves(g) : [];
-  let fresh = false;
+  let fresh = false; if (trend.id !== gameId) { jokers = 3; jokerKey = ''; hintCache = { key: '', best: -1, why: '' }; }
   if (!view) { fresh = true; const hooks = [i => act('move', i), () => act('roll'), () => FX.play('step')];
     if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks, { low: lowGraphics(), onLost: lost3d }); if (!view) { no3d = true; look.flat = true; note3d = 'Your browser could not start 3D. The flat board plays the same.'; } }
     if (!view) view = window.Ludo2D.create($('stage'), ...hooks); }
@@ -261,9 +323,10 @@ function renderGame() {
   const die = $('die'), paused = !!room.paused; die.disabled = paused ? role !== 'host' : !(mine && !g.die); die.classList.toggle('ready', !die.disabled); die.textContent = paused ? '▶ Continue' : g.die ? '🎲 ' + g.die : '🎲 Roll';
   const who = isMine(p) && room.mode !== 'local' ? 'Your turn' : s.name + "'s turn";
   $('status').textContent = notice || (paused ? (role === 'host' ? (room.mode === 'online' ? 'Paused. Send the link again, then press Continue.' : 'Paused. Press Continue.') : 'Paused. Waiting for the creator.') : g.winner >= 0 ? '🏆 ' + room.seats[g.winner].name + ' wins!' : g.die ? s.name + ' rolled ' + g.die + (L.forfeited(g) ? ': third six, turn lost' : !L.moves(g).length ? ': no move' : mine ? ': pick a glowing pawn' : '') : who + (g.tries ? ' · try ' + (g.tries + 1) + ' of 3' : '') + (s.kind === 'cpu' ? ' 🤖' : ''));
-  const box = $('pawnbtns'); box.textContent = ''; if (g.die) for (const i of can) button(box, 'Move pawn ' + (i + 1) + (g.pieces[p][i] < 0 ? ' out' : g.pieces[p][i] >= 40 ? ' (home row)' : ' (' + (40 - g.pieces[p][i]) + ' to home)'), null, () => act('move', i));
+  const tip = tipFor(g, can, mine), box = $('pawnbtns'); box.textContent = ''; if (g.die) for (const i of can) button(box, (tip && tip.best === i ? '⭐ ' : '') + 'Move pawn ' + (i + 1) + (g.pieces[p][i] < 0 ? ' out' : g.pieces[p][i] >= 40 ? ' (home row)' : ' (' + (40 - g.pieces[p][i]) + ' to home)'), null, () => act('move', i));
   $('saveexit').hidden = $('newgame').hidden = role !== 'host';
-  $('relink').hidden = !(role === 'host' && room.mode === 'online' && roomId);
+  $('gameshare').hidden = !(role === 'host' && room.mode === 'online' && roomId);
+  renderTurn(g, p, s, mine, can); renderTags(g, p); renderHelp(g, tip, mine); renderProgress(g);
   if (!jump) {
     if (room.rollSerial !== last.roll && g.last) { FX.play('dice'); if (g.die === 6) FX.play('six'); }
     if (g.captures.reduce((a, b) => a + b) > last.hits) { FX.play('hit'); if (g.hit >= 0) say(-1, '💥 ' + room.seats[g.hit].name + ' was sent home!'); }
@@ -281,7 +344,7 @@ function render() {
   const playing = room.phase === 'play'; $('lobby').hidden = playing; $('game').hidden = !playing;
   const chat = room.mode === 'online'; $('chatbox').hidden = !chat; document.querySelector('main').classList.toggle('chatting', chat);
   const to = $('to'), keep = to.value; to.textContent = ''; to.add(new Option('Everyone', '-1')); room.seats.forEach((s, p) => { if (p !== mySeat && (s.kind === 'guest' || s.kind === 'host') && active().includes(p)) to.add(new Option('🔒 ' + s.name, p)); }); to.value = [...to.options].some(o => o.value === keep) ? keep : '-1';
-  if (playing) renderGame(); else { last = null; renderLobby(); }
+  if (playing) renderGame(); else { last = null; clearTags(); renderLobby(); }
 }
 
 /* ---------- wiring ---------- */
@@ -292,13 +355,11 @@ $('photo').addEventListener('change', () => { const f = $('photo').files[0]; if 
   img.onerror = () => { URL.revokeObjectURL(url); alert('That file is not a picture this browser can read.'); }; img.src = url; });
 $('players').addEventListener('change', () => { room.players = +$('players').value; for (const [seat, c] of conns) if (!active().includes(seat)) { c.close(); conns.delete(seat); room.seats[seat] = seatDefault(seat, 'online'); } publish(); });
 $('level').addEventListener('change', () => { room.level = +$('level').value; publish(); });
-$('copy').addEventListener('click', () => { $('link').select(); const ok = () => { $('copy').textContent = 'Copied!'; setTimeout(() => { $('copy').textContent = 'Copy invite link'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText($('link').value).then(ok, () => {}); else { document.execCommand('copy'); ok(); } });
 $('start').addEventListener('click', () => { FX.unlock(); startGame(); });
 $('die').addEventListener('click', () => { if (room.paused && role === 'host') { FX.unlock(); room.paused = false; if (room.mode === 'online') $('link').value = location.origin + location.pathname + '#room=' + roomId; return publish(); } act('roll'); });
 $('viewmode').addEventListener('click', () => { look.flat = !look.flat; if (!look.flat) { no3d = false; note3d = ''; } if (view && view.destroy) view.destroy(); $('stage').textContent = ''; view = null; saveLook(); });
 $('cam').addEventListener('click', () => view && view.resetView()); $('topcam').addEventListener('click', () => view && view.topView());
 function toLobby() { clearTimeout(timer); room.phase = 'lobby'; room.game = null; gameId = ''; publish(); }
-$('relink').addEventListener('click', () => { const url = location.origin + location.pathname + '#room=' + roomId; const ok = () => { $('relink').textContent = 'Copied!'; setTimeout(() => { $('relink').textContent = '🔗 Copy invite link'; }, 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => prompt('Invite link', url)); else prompt('Invite link', url); });
 $('saveexit').addEventListener('click', () => { autosave(); toLobby(); });
 $('newgame').addEventListener('click', () => { if (room.game.winner < 0 && !confirm('Leave this game without keeping it?')) return; store('saves', load('saves', []).filter(s => s.id !== gameId)); toLobby(); });
 $('chatform').addEventListener('submit', e => { e.preventDefault(); const text = $('msg').value.trim(); if (!text) return; sendChat({ t: 'chat', to: +$('to').value, text }); $('msg').value = ''; });
@@ -308,6 +369,11 @@ $('wipe').addEventListener('click', () => { if (confirm('Delete all records in t
 $('mute').addEventListener('click', () => { look.mute = !look.mute; saveLook(); });
 for (const name in THEMES) { const b = button($('themes'), name, null, () => { look.theme = name; look.bg = ''; saveLook(); }); b.style.background = 'linear-gradient(135deg,' + THEMES[name][1] + ',' + THEMES[name][0] + ')'; }
 for (const [id, key] of [['quality', 'quality'], ['bgcolor', 'bg'], ['wood', 'wood'], ['diebg', 'die'], ['diepip', 'pip'], ['anim', 'anim']]) { $(id).value = look[key] || '#2a0f14'; $(id).addEventListener('input', () => { look[key] = $(id).value; if (key === 'quality') { try { localStorage.removeItem('arcade.lost'); } catch (e) {} if (view && view.destroy) view.destroy(); $('stage').textContent = ''; view = null; } saveLook(); }); }
+const shareUrl = () => location.origin + location.pathname + '#room=' + roomId, shareText = () => (me.name || 'A friend') + ' invites you to a game of Ludo Royale:';
+Social.share($('sharebtns'), shareUrl, shareText); Social.share($('gameshare'), shareUrl, shareText);
+$('hintbtn').addEventListener('click', () => { look.hints = !look.hints; saveLook(); });
+$('joker').addEventListener('click', () => { const g = room.game; if (!g || !helpOk() || jokers <= 0 || !myTurn() || !g.die) return; jokers--; jokerKey = stateKey(g); FX.unlock(); FX.play('turn'); render(); });
+$('tagreset').addEventListener('click', () => Social.resetTags('ludo.tag.'));
 window.addEventListener('hashchange', () => location.reload());
 window.__ludo = { room: () => room };
 store('profile', me); applyLook(); room = newRoom(invite ? 'online' : 'romax'); renderMe();

@@ -1,0 +1,22 @@
+/* Shared by Chess and Ludo: share buttons, draggable name tags, help line, progress bars, charts, move chips. */
+.sharebtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.draggable{cursor:grab;user-select:none;-webkit-user-select:none}.draggable.dragging{cursor:grabbing;z-index:30;box-shadow:0 14px 34px #000a;opacity:.95}
+.draggable::before{content:"⠿";opacity:.55;font-size:16px;margin-right:2px;flex:none}
+.helpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.hintline{margin:8px 0 0;padding:9px 14px;border-radius:14px;background:#2fbf7122;border:1px dashed #2fbf71aa;font-size:15px}.hintline:empty{display:none}
+.hintline.off{background:#ffffff14;border-color:#ffffff30;color:var(--soft)}
+.chart{width:100%;height:auto;display:block;background:#00000030;border-radius:12px}
+.bars{display:grid;gap:9px;margin:6px 0 12px}
+.brow{display:grid;grid-template-columns:auto minmax(70px,120px) 1fr auto;gap:10px;align-items:center}
+.brow .face{width:34px;height:34px;font-size:20px;border-width:2px}.brow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:16px;border-radius:99px;background:#ffffff1f;overflow:hidden;box-shadow:inset 0 2px 4px #0006}.fill{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.3,1.2,.5,1);background:var(--c,#ffb35c);box-shadow:0 0 12px var(--c,#ffb35c)}
+.brow.lead b::after{content:" 👑"}.brow small{color:var(--soft);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.vs{display:flex;height:20px;border-radius:99px;overflow:hidden;border:2px solid #fff3;margin:4px 0 2px}.vs div{transition:width .6s cubic-bezier(.3,1.2,.5,1)}
+.moves{display:flex;flex-wrap:wrap;gap:5px;max-height:170px;overflow:auto;padding:4px 0;margin:6px 0}
+.mv{display:inline-flex;gap:5px;align-items:center;padding:3px 9px;border-radius:99px;font-size:13px;background:#ffffff18;border:1px solid #ffffff22;white-space:nowrap}.mv.pending{opacity:.45}
+.mv.q0,.mv.q1{border-color:#2fbf71}.mv.q2{border-color:#7fd1ff}.mv.q3{border-color:#ffd34e}.mv.q4{border-color:#ff9a3d}.mv.q5{border-color:#ff4d3d;background:#ff4d3d33}
+.mn{font-size:12px;color:var(--soft);align-self:center;margin-left:4px}
+.lastq{margin:8px 0 0;font-size:15px;min-height:24px}
+.tip-cell{box-shadow:inset 0 0 0 4px #2fbf71!important;animation:breathe2 1s ease-in-out infinite alternate}@keyframes breathe2{to{box-shadow:inset 0 0 0 7px #2fbf71aa}}
+.strip{display:flex;align-items:flex-end;gap:3px;height:46px;margin:6px 0}.strip i{flex:1;max-width:18px;border-radius:4px 4px 0 0;min-height:8px}.strip .sw{background:#2fbf71;height:100%}.strip .sd{background:#ffd34e;height:55%}.strip .sl{background:#ff6a3d;height:28%}

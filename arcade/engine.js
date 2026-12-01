@@ -140,6 +140,19 @@ function think(g, s, level) {
   }
   return pick[Math.floor(Math.random() * pick.length)];
 }
-const api = { games: { chess, four, reversi }, think };
+/* rating of one played move: how much worse than the best move it was (in the game's own units), plus the position's value */
+const UNIT = { chess: 100, four: 30, reversi: 40 }, RDEPTH = { chess: 3, four: 4, reversi: 3 };
+function rate(g, key, s, move) {
+  const sign = s.turn === 0 ? 1 : -1, depth = RDEPTH[key]; let best = -Infinity, bestMove = null, played = null;
+  for (const m of g.moves(s)) {
+    const v = sign * search(g, g.apply(s, m), depth - 1, -Infinity, Infinity);
+    if (v > best) { best = v; bestMove = m; }
+    if (m.from === move.from && m.to === move.to && (m.promo || '') === (move.promo || '')) played = v;
+  }
+  if (played === null) played = best;
+  const cap = 1500, loss = Math.max(0, Math.min(cap, best - played)) / UNIT[key];
+  return { loss, bestMove, white: Math.max(-1e4, Math.min(1e4, sign * played)) / UNIT[key] };       // white: value for player 0, in pawns
+}
+const api = { games: { chess, four, reversi }, think, rate };
 if (typeof module !== 'undefined') module.exports = api; else root.Arcade = api;
 })(this);

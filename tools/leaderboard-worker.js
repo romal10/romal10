@@ -5,7 +5,7 @@
 const GAMES = ['chess', 'four', 'reversi'], RESULTS = ['win', 'loss', 'draw'];
 const ORIGINS = ['https://romal10.github.io', 'http://localhost:4179'];
 const head = (req, extra) => { const o = req.headers.get('origin'); return Object.assign({ 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' }, extra); };
-const clean = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f‪-‮⁦-⁩<>&"']/g, '').trim().slice(0, 16) : '';
+const clean = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069<>&"']/g, '').trim().slice(0, 16) : '';
 const json = (req, body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: head(req) });
 export default {
   async fetch(req, env) {

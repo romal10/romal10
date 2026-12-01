@@ -9,3 +9,7 @@ The arcade keeps every game in the player's own browser. A **worldwide** board n
 
 What is sent: the player's name, the game, the level and win/loss/draw, and a random game id. No picture, no address.
 Results are self-reported; a win is counted as **verified** only when both players of an online game report matching results.
+
+
+## Status
+The Worker is deployed as `arcade-board` and the address is set in `arcade/config.js`. A copy of the Worker with its `wrangler.toml` is kept outside the repo in `~/Documents/arcade-board-backup/`; deploy it anywhere with `npx wrangler deploy` (create the KV namespace first with `npx wrangler kv namespace create BOARD` and paste its id into `wrangler.toml`).
