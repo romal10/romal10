@@ -1,17 +1,33 @@
-/* Screen, modes and online play. The host (who created the link) owns the game; the guest only sends move requests. */
+/* Sunset Arcade: chess, Four in a Row and Reversi. The host (who made the link) owns the game; the guest only sends requests.
+   Everything that arrives from another browser is checked before it is shown or used. */
 (function () {
 'use strict';
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), FX = window.LudoFX;
 const { games, think } = window.Arcade;
+const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟','🎭'], FACES = ICONS.concat(['🤖', '❔']);
+const REACTS = ['👏','😂','😮','😡','🎉','❤️','🍀','🐌'], LEVELS = ['Relaxed', 'Clever', 'Tough'];
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
 const MODES = { cpu: 'Play against RomaX', local: 'Two on one screen', online: 'Friend by link', team: 'Team up vs RomaX' };
-const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gold', 'Red'] };
+const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gold', 'Red'] }, GAME_NAME = { chess: 'Chess', four: 'Four in a Row', reversi: 'Reversi' };
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem('ludo.' + k)); return v === null ? d : v; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem('ludo.' + k, JSON.stringify(v)); } catch (e) {} };
+const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
+const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f‪-‮⁦-⁩]/g, '').trim().slice(0, 16) : '') || d;
+const cleanFace = v => FACES.includes(v) ? v : (typeof v === 'string' && v.length < 24000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '🦁');
+
+let me = Object.assign({ name: '', avatar: ICONS[Math.floor(Math.random() * 16)], color: '#e5482d', pid: rid(14) }, load('profile', {}));
+me.name = cleanName(me.name, ''); me.avatar = cleanFace(me.avatar); if (!/^[a-z0-9]{14}$/.test(me.pid || '')) me.pid = rid(14); store('profile', me);
+let opp = Object.assign({ name: 'Player 2', avatar: '🎭' }, load('opp', {})); opp.name = cleanName(opp.name, 'Player 2'); opp.avatar = cleanFace(opp.avatar);
+const look = load('look', {}); FX.mute(!!look.mute);
+
 const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
-let mode = 'cpu', role = params.get('room') ? 'guest' : null;
+let mode = 'cpu', role = params.get('room') ? 'guest' : null, hostSide = 0, gameId = rid(8), level = 1;
 let three = null, note3d = '', use3d = (function () { try { return localStorage.getItem('arcade.view') !== '2d'; } catch (e) { return true; } })();
-let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null;
+let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null, friend = null, net = null, announced = '', lastTalk = 0;
 const G = () => games[gid];
+
+/* ---------- 3D ---------- */
 function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; if (q === 'auto') q = localStorage.getItem('arcade.lost') === '1' ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
 function make3d() {
   if (!window.Board3D) return null;
@@ -23,33 +39,51 @@ function make3d() {
 const online = () => mode === 'online' || mode === 'team';
 const replay = list => list.reduce((s, m) => G().apply(s, m), G().init());
 const same = (a, b) => a && b && a.from === b.from && a.to === b.to && (a.promo || '') === (b.promo || '');   // the network turns undefined into null
+const mySide = () => mode === 'local' || mode === 'team' ? 0 : role === 'guest' ? 1 - hostSide : hostSide;
+const humanMoves = () => hist.reduce((acc, m) => { if (acc.s.turn === 0) acc.n++; acc.s = G().apply(acc.s, m); return acc; }, { s: G().init(), n: 0 }).n;
 
-/* Whose move is it? Team mode: both humans are player 0 and alternate; the computer is player 1. */
+/* ---------- who is who ---------- */
+function people() {
+  const mine = { name: me.name || 'Player', avatar: me.avatar }, rx = { name: 'RomaX', avatar: '🤖' }, p = [null, null];
+  if (role === 'guest' && net) return net.players;
+  if (mode === 'local') { p[0] = mine; p[1] = { name: opp.name, avatar: opp.avatar }; }
+  else if (mode === 'cpu') { p[hostSide] = mine; p[1 - hostSide] = rx; }
+  else if (mode === 'team') { p[0] = { name: friend ? mine.name + ' & ' + friend.name : mine.name, avatar: mine.avatar }; p[1] = rx; }
+  else { p[hostSide] = mine; p[1 - hostSide] = friend || { name: 'Waiting for a friend…', avatar: '❔' }; }
+  return p;
+}
 function seat() {
-  if (state.turn === 1 && (mode === 'cpu' || mode === 'team')) return 'cpu';
-  if (mode === 'cpu' || mode === 'local') return 'me';
+  if (mode === 'cpu') return state.turn === 1 - hostSide ? 'cpu' : 'me';
+  if (mode === 'team' && state.turn === 1) return 'cpu';
+  if (mode === 'local') return 'me';
   if (!conn || !conn.open) return 'wait';
-  const mine = role === 'guest' ? 1 : 0;
-  if (mode === 'online') return state.turn === mine ? 'me' : 'friend';
-  const humanMoves = hist.reduce((acc, m) => { if (acc.s.turn === 0) acc.n++; acc.s = G().apply(acc.s, m); return acc; }, { s: G().init(), n: 0 }).n;
-  return humanMoves % 2 === mine ? 'me' : 'friend';
+  if (mode === 'online') return state.turn === mySide() ? 'me' : 'friend';
+  return humanMoves() % 2 === (role === 'guest' ? 1 : 0) ? 'me' : 'friend';
+}
+
+/* ---------- playing ---------- */
+const count = s => s.b.filter(x => x !== '.' && x !== -1).length;
+function sounds(before, move, after) {
+  FX.unlock();
+  if (gid === 'chess') FX.play(move.castle ? 'castle' : count(after) < count(before) ? 'capture' : 'move'); else FX.play('move');
+  if (gid === 'chess' && G().check(after) && !G().status(after)) setTimeout(() => FX.play('check'), 140);
 }
 function commit(move) {                       // host or offline only
   const legal = G().moves(state).find(m => same(m, move));
   if (!legal) return false;
-  hist.push(legal); state = G().apply(state, legal); selected = -1;
+  const before = state; hist.push(legal); state = G().apply(state, legal); selected = -1; prev = before; sounds(before, legal, state);
   sync(); render(); computer(); return true;
 }
 function computer() {
   clearTimeout(timer);
   if (role === 'guest' || G().status(state) || seat() !== 'cpu') return;
   if (mode === 'team' && !(conn && conn.open)) return;
-  timer = setTimeout(() => { if (seat() === 'cpu' && !G().status(state)) commit(think(G(), state, +$('level').value)); }, 600);
+  timer = setTimeout(() => { if (seat() === 'cpu' && !G().status(state)) commit(think(G(), state, level)); }, 650);
 }
 function click(i) {
+  FX.unlock();
   if (G().status(state) || seat() !== 'me') return;
-  const moves = G().moves(state);
-  let move;
+  const moves = G().moves(state); let move;
   if (gid === 'chess') {
     const options = moves.filter(m => m.from === selected && m.to === i);
     if (!options.length) { selected = moves.some(m => m.from === i) ? i : -1; return render(); }
@@ -60,11 +94,20 @@ function click(i) {
   if (role === 'guest') { conn.send({ t: 'move', n: hist.length, move: { from: move.from, to: move.to, promo: move.promo } }); selected = -1; render(); }
   else commit(move);
 }
+
+/* ---------- screen ---------- */
+function faceNode(avatar) { const s = document.createElement('span'); s.className = 'face'; const a = cleanFace(avatar); if (a.startsWith('data:')) { const i = new Image(); i.src = a; i.alt = ''; s.appendChild(i); } else s.textContent = a; return s; }
+function bar(box, side, p, end) {
+  box.textContent = ''; const dot = document.createElement('span'); dot.className = 'pdot'; dot.style.background = gid === 'chess' ? (side === 0 ? '#fffaf0' : '#210b08') : (side === 0 ? '#ffd36e' : '#d9381f');
+  const name = document.createElement('b'); name.textContent = p.name; const small = document.createElement('small'); small.textContent = NAMES[gid][side] + (p.name === 'RomaX' ? ' · ' + LEVELS[level] : '');
+  const t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column'; t.append(name, small); box.append(faceNode(p.avatar), t, dot);
+  box.classList.toggle('on', !end && state.turn === side); box.classList.toggle('won', !!end && end.winner === side);
+}
 function render() {
-  const g = G(), end = g.status(state), board = $('board'), who = seat();
-  const moves = !end && who === 'me' ? g.moves(state) : [];
-  const last = hist[hist.length - 1];
-  const flipped = gid === 'chess' && mode === 'online' && role === 'guest';
+  const g = G(), end = g.status(state), board = $('board'), who = seat(), ps = people();
+  const moves = !end && who === 'me' ? g.moves(state) : [], last = hist[hist.length - 1];
+  const view = mode === 'local' ? 0 : mySide(), flipped = gid === 'chess' && view === 1 && (mode === 'cpu' || mode === 'online');
+  bar($('bar-top'), 1 - view, ps[1 - view], end); bar($('bar-bottom'), view, ps[view], end);
   board.className = gid; board.style.gridTemplateColumns = 'repeat(' + g.w + ',1fr)'; board.textContent = '';
   for (let k = 0; k < g.w * g.h; k++) {
     const i = flipped ? g.w * g.h - 1 - k : k, v = state.b[i], r = Math.floor(i / g.w), c = i % g.w;
@@ -90,53 +133,145 @@ function render() {
   if (gid === 'chess' && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; } }
   const show3d = gid === 'chess' && use3d && !!three;
   $('views').hidden = gid !== 'chess'; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
-  $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; $('view').disabled = false; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
+  $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
   if (show3d) { three.resize(); three.update({ board: state.b, selected, hints: moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
-  const name = NAMES[gid];
-  let text;
+  const name = NAMES[gid]; let text;
   if (notice) text = notice;
-  else if (end) { text = end.winner < 0 ? 'Draw: ' + end.why : (mode === 'team' ? (end.winner === 0 ? 'Your team wins' : 'RomaX wins') : name[end.winner] + ' wins') + ' (' + end.why + ')'; }
+  else if (end) text = end.winner < 0 ? 'Draw: ' + end.why : ps[end.winner].name + ' wins (' + end.why + ')';
   else if (who === 'wait') text = role === 'guest' ? 'Connecting to your friend…' : 'Send the invite link. Waiting for your friend…';
   else if (who === 'cpu') text = 'RomaX is thinking…';
-  else if (who === 'friend') text = (mode === 'team' ? "Your teammate's turn" : "Your friend's turn") + ' (' + name[state.turn] + ')';
-  else text = (mode === 'local' ? name[state.turn] + ' to move' : 'Your turn (' + name[state.turn] + ')') + (gid === 'chess' && g.check(state) ? ' · Check!' : '');
+  else if (who === 'friend') text = (mode === 'team' ? "Your teammate's turn" : ps[state.turn].name + "'s turn") + ' (' + name[state.turn] + ')';
+  else text = (mode === 'local' ? ps[state.turn].name + ' to move' : 'Your turn (' + name[state.turn] + ')') + (gid === 'chess' && g.check(state) ? ' · Check!' : '');
   if (!end && gid === 'reversi') text += '  ·  ' + name[0] + ' ' + state.b.filter(x => x === 0).length + ' – ' + state.b.filter(x => x === 1).length + ' ' + name[1];
-  $('status').textContent = text;
-  if (end && $('board').dataset.done !== String(hist.length)) { $('board').dataset.done = String(hist.length); if (end.winner >= 0) confetti(); }
-  $('undo').hidden = online();
-  $('level').hidden = !(mode === 'cpu' || mode === 'team') || role === 'guest';
-  $('again').hidden = role === 'guest';
+  $('status').textContent = text; $('status').classList.toggle('waiting', who === 'wait' && !end);
+  $('side').hidden = !(mode === 'cpu' || mode === 'online') || role === 'guest';
+  for (const o of $('side').options) o.textContent = { white: gid === 'chess' ? 'I play White' : 'I play first', black: gid === 'chess' ? 'I play Black' : 'I play second', random: 'Random side' }[o.value];
+  $('chatbox').hidden = !online(); $('layout').classList.toggle('chatting', online());
+  $('undo').hidden = online(); $('level').hidden = !(mode === 'cpu' || mode === 'team') || role === 'guest'; $('level').value = String(level); $('again').hidden = role === 'guest';
+  $('mute').textContent = look.mute ? '🔇 Muted' : '🔊 Sound'; $('mute').setAttribute('aria-pressed', String(!!look.mute));
+  if (end && announced !== gameId + ':' + hist.length) { announced = gameId + ':' + hist.length; finish(end, ps); }
 }
-function confetti() { for (let i = 0; i < 90; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.left = Math.random() * 100 + 'vw'; s.style.background = ['#ffb35c', '#e4572b', '#ffe9b8', '#2fbf71'][i % 4]; s.style.animationDuration = 1.6 + Math.random() * 2 + 's'; s.style.animationDelay = Math.random() * .5 + 's'; document.body.appendChild(s); setTimeout(() => s.remove(), 4500); } }
-function sync() { if (role === 'host' && conn && conn.open) conn.send({ t: 'state', game: gid, mode, hist }); }
-function reset() { clearTimeout(timer); hist = []; state = G().init(); selected = -1; notice = ''; prev = null; delete $('board').dataset.done; sync(); render(); computer(); }
-function disconnect() { if (peer) peer.destroy(); peer = conn = null; }
+
+/* ---------- the end of a game: celebration and records ---------- */
+function finish(end, ps) {
+  const mine = mode === 'local' ? -1 : mySide(), iWon = end.winner >= 0 && (mine < 0 || end.winner === mine || (mode === 'team' && end.winner === 0));
+  logGame(end, ps, mine);
+  setTimeout(() => {
+    if (end.winner < 0) { FX.play('start'); $('wintitle').textContent = '🤝 A draw'; }
+    else if (mode === 'cpu' && !iWon) { FX.play('lose'); $('wintitle').textContent = 'RomaX wins this time'; }
+    else { FX.play('win'); FX.party(['#ffb35c', '#ffffff', '#e4572b', '#2fbf71']); $('wintitle').textContent = '🎉 Congratulations, ' + ps[end.winner].name + '! 🎉'; }
+    $('winface').replaceWith(Object.assign(faceNode(end.winner < 0 ? '🤝' : ps[end.winner].avatar), { id: 'winface', className: 'face huge' }));
+    $('winsub').textContent = (end.winner < 0 ? '' : (mode === 'cpu' && !iWon ? 'Try again: ' : '') ) + GAME_NAME[gid] + ' · ' + end.why + ' · ' + hist.length + ' moves';
+    $('winbox').showModal();
+  }, 700);
+}
+const resultOf = (e, name) => { const k = e.names.findIndex((n, i) => n === name && e.humans[i]); return k < 0 ? null : e.winner < 0 ? 'draw' : e.winner === k ? 'win' : 'loss'; };
+function logGame(end, ps, mine) {
+  const log = load('log', []); if (log.some(e => e.id === gameId + ':' + hist.length)) return;
+  const entry = { id: gameId + ':' + hist.length, at: Date.now(), game: gid, mode, level: mode === 'cpu' || mode === 'team' ? level : -1, winner: end.winner, why: String(end.why).slice(0, 40), moves: hist.length,
+    names: ps.map(p => p.name), humans: ps.map(p => p.name !== 'RomaX' && p.avatar !== '❔'), mine };
+  log.unshift(entry); store('log', log.slice(0, 300)); report(entry);
+}
+function summary() {
+  const log = load('log', []), mineName = me.name || 'Player', out = { local: 0, total: log.length, games: {}, levels: [0, 1, 2].map(() => ({ g: 0, w: 0, l: 0, d: 0 })), winners: {}, played: {}, streak: 0, best: 0 };
+  let run = 0;
+  for (const e of log.slice().reverse()) {
+    e.names.forEach((n, i) => { if (!e.humans[i]) return; out.played[n] = (out.played[n] || 0) + 1; if (e.winner === i) out.winners[n] = (out.winners[n] || 0) + 1; });
+    if (e.mode === 'local') out.local++;
+    if (e.mine >= 0 || e.mode === 'local') {
+      const r = e.mine >= 0 ? (e.winner < 0 ? 'draw' : (e.winner === e.mine || (e.mode === 'team' && e.winner === 0) ? 'win' : 'loss')) : null;
+      if (r) { const G2 = out.games[e.game] = out.games[e.game] || { g: 0, w: 0, l: 0, d: 0 }; G2.g++; G2[r[0]]++; if (e.level >= 0) { const L = out.levels[e.level]; L.g++; L[r[0]]++; } run = r === 'win' ? run + 1 : 0; out.best = Math.max(out.best, run); }
+    }
+  }
+  out.streak = run; return out;
+}
+function showRecords() {
+  const box = $('recbody'); box.textContent = ''; const s = summary(), add = (tag, text, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.appendChild(e); return e; };
+  const table = (head, rows) => { const t = document.createElement('table'); const tr = t.insertRow(); for (const h of head) { const th = document.createElement('th'); th.textContent = h; tr.appendChild(th); } for (const r of rows) { const row = t.insertRow(); for (const c of r) { const td = row.insertCell(); if (c instanceof Node) td.appendChild(c); else td.textContent = c; } } box.appendChild(t); };
+  if (!s.total) { add('p', 'No finished games yet. Play one and your records start here!'); }
+  else {
+    const winners = Object.entries(s.winners).sort((a, b) => b[1] - a[1]), won = winners.reduce((n, w) => n + w[1], 0);
+    add('p', s.total + ' games finished · ' + winners.length + ' different player' + (winners.length === 1 ? ' has' : 's have') + ' won' + (s.local ? ' · ' + s.local + ' on one screen' : '') + ' · your best streak: ' + s.best + ' · current streak: ' + s.streak, 'small');
+    add('h3', 'Your results by game'); table(['Game', 'Played', 'Won', 'Lost', 'Drawn'], Object.entries(s.games).map(([k, v]) => [GAME_NAME[k], v.g, v.w, v.l, v.d]));
+    add('h3', 'Against RomaX by level'); table(['Level', 'Played', 'Won', 'Lost', 'Drawn'], s.levels.map((v, k) => [LEVELS[k], v.g, v.w, v.l, v.d]));
+    add('h3', 'Hall of fame (players on this device)'); table(['#', 'Player', 'Wins', 'Games'], winners.slice(0, 10).map(([n, w], k) => [['🥇', '🥈', '🥉'][k] || k + 1, n, w, s.played[n]]));
+    add('h3', 'Recent games'); table(['When', 'Game', 'Opponent', 'Level', 'Result'], load('log', []).slice(0, 12).map(e => { const r = e.mine >= 0 ? (e.winner < 0 ? 'Draw' : (e.winner === e.mine || (e.mode === 'team' && e.winner === 0) ? 'Won' : 'Lost')) : (e.winner < 0 ? 'Draw' : e.names[e.winner] + ' won'); return [new Date(e.at).toLocaleDateString(), GAME_NAME[e.game], e.mine >= 0 ? e.names[1 - e.mine] || '' : e.names.join(' vs '), e.level >= 0 ? LEVELS[e.level] : '–', r]; }));
+  }
+  const ludo = Object.entries(load('records', {})).filter(([, r]) => r && r.wins).sort((a, b) => b[1].wins - a[1].wins).slice(0, 5);
+  if (ludo.length) { add('h3', 'Ludo champions'); table(['Player', 'Wins', 'Games'], ludo.map(([n, r]) => [n, r.wins, r.games])); }
+  add('h3', 'Worldwide'); const cfg = window.ARCADE_CONFIG || {};
+  if (!cfg.leaderboard) add('p', 'The worldwide board needs a small online service that is not switched on yet. Your results stay in this browser until it is.', 'small');
+  else { const lab = document.createElement('label'); lab.className = 'row'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = load('share', false); cb.addEventListener('change', () => store('share', cb.checked)); lab.append(cb, ' Share my results worldwide (my name, the game, the level and win or loss)'); box.appendChild(lab); const slot = add('div', 'Loading…'); worldwide(slot); }
+  $('records').showModal();
+}
+async function worldwide(slot) {
+  try {
+    const cfg = window.ARCADE_CONFIG, r = await fetch(cfg.leaderboard.replace(/\/$/, '') + '/top', { cache: 'no-store' }); if (!r.ok) throw 0; const d = await r.json(); slot.textContent = '';
+    for (const g of ['chess', 'four', 'reversi']) { const list = Array.isArray(d[g]) ? d[g].slice(0, 10) : []; const h = document.createElement('h4'); h.textContent = GAME_NAME[g] + (d.players ? '' : ''); slot.appendChild(h); if (!list.length) { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'No results yet.'; slot.appendChild(p); continue; } const t = document.createElement('table'); const tr = t.insertRow(); for (const x of ['#', 'Player', 'Wins', 'Games', 'Verified']) { const th = document.createElement('th'); th.textContent = x; tr.appendChild(th); }
+      list.forEach((e, k) => { const row = t.insertRow(); for (const c of [k + 1, cleanName(e.name, '?'), Number(e.w) || 0, Number(e.g) || 0, Number(e.v) || 0]) row.insertCell().textContent = c; }); slot.appendChild(t); }
+    const p = document.createElement('p'); p.className = 'small'; p.textContent = (Number(d.players) || 0) + ' players and ' + (Number(d.games) || 0) + ' games worldwide. "Verified" wins were confirmed by both players.'; slot.appendChild(p);
+  } catch (e) { slot.textContent = 'The worldwide board could not be reached right now.'; }
+}
+function report(e) {
+  const cfg = window.ARCADE_CONFIG || {}; if (!cfg.leaderboard || !load('share', false) || e.mine < 0) return;
+  const r = e.winner < 0 ? 'draw' : e.winner === e.mine || (e.mode === 'team' && e.winner === 0) ? 'win' : 'loss';
+  fetch(cfg.leaderboard.replace(/\/$/, '') + '/result', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: gameId, game: e.game, mode: e.mode, level: e.level, name: me.name || 'Player', side: e.mine, result: r, moves: e.moves }) }).catch(() => {});
+}
+
+/* ---------- chat ---------- */
+function say(name, text, avatar) {
+  const li = document.createElement('li'); if (name === null) { li.className = 'sys'; li.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ': '; li.append(avatar ? faceNode(avatar) : '', b, text); if (avatar) li.firstChild.style.cssText = 'width:22px;height:22px;font-size:14px;border-width:2px;vertical-align:middle;margin-right:6px'; }
+  $('log').appendChild(li); while ($('log').children.length > 80) $('log').firstChild.remove(); $('log').scrollTop = 1e9;
+}
+function floatie(e) { const s = document.createElement('span'); s.textContent = e; s.style.left = 8 + Math.random() * 80 + 'vw'; $('floaties').appendChild(s); setTimeout(() => s.remove(), 3000); }
+function incoming(d, who) {
+  if (Date.now() - lastTalk < 350) return; lastTalk = Date.now();
+  if (d.t === 'react' && REACTS.includes(d.e)) { floatie(d.e); say(who.name, d.e, who.avatar); FX.play('chat'); }
+  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); FX.play('chat'); }
+}
+function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') floatie(m.e); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
+
+/* ---------- online ---------- */
+function sync() { if (role === 'host' && conn && conn.open) conn.send({ t: 'state', game: gid, mode, hist, side: hostSide, level, id: gameId, players: people() }); }
+function reset(keepSide) {
+  clearTimeout(timer); hist = []; state = G().init(); selected = -1; notice = ''; prev = null; gameId = rid(8); announced = '';
+  const pref = $('side').value; if (!keepSide) hostSide = pref === 'black' ? 1 : pref === 'random' ? Math.round(Math.random()) : 0; if (mode === 'local' || mode === 'team') hostSide = 0;
+  sync(); render(); computer();
+}
+function disconnect() { if (peer) peer.destroy(); peer = conn = friend = net = null; }
 function wire(c) {
   conn = c;
-  c.on('open', () => { notice = ''; sync(); render(); computer(); });
-  c.on('close', () => { if (conn !== c) return; conn = null; notice = role === 'guest' ? 'The host left the game.' : 'Your friend left. The same link lets them rejoin.'; render(); });
+  c.on('open', () => { notice = ''; if (role === 'guest') c.send({ t: 'hello', name: me.name || 'Friend', avatar: me.avatar }); FX.play('join'); sync(); render(); computer(); });
+  c.on('close', () => { if (conn !== c) return; conn = null; friend = null; notice = role === 'guest' ? 'The host left the game.' : 'Your friend left. The same link lets them rejoin.'; render(); });
   c.on('data', d => {
     if (!d || typeof d !== 'object') return;
-    if (role === 'host' && d.t === 'move') {            // accept only a legal move from the guest, on the guest's turn
-      if (d.n !== hist.length || !d.move || G().status(state)) return sync();
-      const guestTurn = mode === 'online' ? state.turn === 1 : (state.turn === 0 && seat() === 'friend');
-      if (guestTurn) commit(d.move); else sync();
-    } else if (role === 'guest' && d.t === 'state') {
-      if (!Object.prototype.hasOwnProperty.call(games, d.game) || !['online', 'team'].includes(d.mode) || !Array.isArray(d.hist) || d.hist.length > 1000) return;
-      const grew = d.hist.length > hist.length, before = state;
-      gid = d.game; mode = d.mode;
-      let s = G().init(); const list = [];
+    if (role === 'host') {
+      if (d.t === 'hello' || d.t === 'profile') { friend = { name: cleanName(d.name, 'Friend'), avatar: cleanFace(d.avatar) }; if (d.t === 'hello') say(null, friend.name + ' joined the game.'); sync(); render(); }
+      else if (d.t === 'move') {                        // accept only a legal move from the guest, on the guest's turn
+        if (d.n !== hist.length || !d.move || G().status(state)) return sync();
+        const guestTurn = mode === 'online' ? state.turn === 1 - hostSide : (state.turn === 0 && seat() === 'friend');
+        if (guestTurn) commit(d.move); else sync();
+      } else if (d.t === 'chat' || d.t === 'react') incoming(d, friend || { name: 'Friend', avatar: '❔' });
+    } else if (role === 'guest') {
+      if (d.t === 'chat' || d.t === 'react') return incoming(d, { name: cleanName(d.name, 'Host'), avatar: cleanFace(d.avatar) });
+      if (d.t !== 'state') return;
+      if (!Object.prototype.hasOwnProperty.call(games, d.game) || !['online', 'team'].includes(d.mode) || !Array.isArray(d.hist) || d.hist.length > 1000 || ![0, 1].includes(d.side) || !Array.isArray(d.players) || d.players.length !== 2) return;
+      const grew = d.hist.length > hist.length, before = state, oldGame = gid;
+      gid = d.game; mode = d.mode; let s = G().init(); const list = [];
       for (const m of d.hist) { const ok = G().moves(s).find(x => same(x, m)); if (!ok) return; list.push(ok); s = G().apply(s, ok); }
-      hist = list; state = s; selected = -1; notice = ''; prev = grew ? before : null; if (!hist.length) delete $('board').dataset.done; chips(); render();
+      hostSide = d.side; level = [0, 1, 2].includes(d.level) ? d.level : 1; gameId = typeof d.id === 'string' && /^[a-z0-9]{8}$/.test(d.id) ? d.id : gameId;
+      net = { players: d.players.map(p => ({ name: cleanName(p && p.name, '?'), avatar: cleanFace(p && p.avatar) })) };
+      hist = list; state = s; selected = -1; notice = ''; prev = grew ? before : null; if (!hist.length) announced = '';
+      if (grew && list.length) sounds(before, list[list.length - 1], s);
+      chips(); render();
     }
   });
 }
 function host() {
   disconnect(); role = 'host';
   if (!window.Peer) { notice = 'Online play could not load. Check your connection and reload.'; return render(); }
-  const id = 'mrx-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
-  peer = new window.Peer(id);
-  peer.on('open', () => { $('link').value = location.origin + location.pathname + '#game=' + gid + '&room=' + id; $('share').hidden = false; });
+  const id = 'mrx-' + rid(12); peer = new window.Peer(id);
+  peer.on('open', () => { $('link').value = location.origin + location.pathname + '#game=' + gid + '&room=' + id; $('share').hidden = false; $('sharebtn').hidden = !navigator.share; });
   peer.on('connection', c => { if (conn && conn.open) { c.on('open', () => c.close()); return; } wire(c); });
   peer.on('error', () => { notice = 'The online service is unreachable. Try again in a moment.'; render(); });
 }
@@ -149,17 +284,44 @@ function join(room) {
 function chips() {
   const make = (box, items, active, pick) => { box.textContent = ''; for (const [key, label] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(key === active)); b.disabled = role === 'guest'; b.addEventListener('click', () => pick(key)); box.appendChild(b); } };
   make($('games'), [['chess', '♞ Chess'], ['four', '● Four in a Row'], ['reversi', '◐ Reversi']], gid, k => { gid = k; if (online()) { const l = $('link'); l.value = l.value.replace(/game=\w+/, 'game=' + k); } chips(); reset(); });
-  const ludo = document.createElement('a'); ludo.className = 'chip'; ludo.href = 'ludo.html'; ludo.textContent = '\uD83C\uDFB2 Ludo (4 players)'; $('games').appendChild(ludo);
-  make($('modes'), Object.entries(MODES), mode, k => { const was = online(); mode = k; if (online()) { if (!was) host(); } else { disconnect(); role = null; $('share').hidden = true; } chips(); reset(); });
+  const ludo = document.createElement('a'); ludo.className = 'chip'; ludo.href = 'ludo.html'; ludo.textContent = '🎲 Ludo (4 players)'; $('games').appendChild(ludo);
+  make($('modes'), Object.entries(MODES), mode, k => { const was = online(); mode = k; friend = null; $('log').textContent = ''; if (online()) { if (!was) host(); } else { disconnect(); role = null; $('share').hidden = true; } chips(); reset(); });
 }
+
+/* ---------- profile ---------- */
+function pickers() {
+  const fill = (box, current, set) => { box.textContent = ''; for (const i of ICONS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = i; b.setAttribute('aria-pressed', String(current() === i)); b.addEventListener('click', () => { set(i); pickers(); }); box.appendChild(b); } };
+  fill($('picons'), () => me.avatar, a => { me.avatar = a; profileChanged(); }); fill($('oicons'), () => opp.avatar, a => { opp.avatar = a; store('opp', opp); render(); });
+  $('pface').replaceWith(Object.assign(faceNode(me.avatar), { id: 'pface' })); $('oface').replaceWith(Object.assign(faceNode(opp.avatar), { id: 'oface' }));
+  if (document.activeElement !== $('pname')) $('pname').value = me.name; if (document.activeElement !== $('oname')) $('oname').value = opp.name;
+}
+function profileChanged() {
+  store('profile', me); if (role === 'guest' && conn && conn.open) conn.send({ t: 'profile', name: me.name || 'Friend', avatar: me.avatar }); sync(); render();
+}
+function photo(file, done) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 112; const s = Math.min(img.width, img.height); c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 112, 112); URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', .82)); };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('That file is not a picture this browser can read.'); }; img.src = url;
+}
+
+/* ---------- wiring ---------- */
 $('view').addEventListener('click', () => { use3d = !use3d; note3d = ''; try { if (use3d) localStorage.removeItem('arcade.view'); else localStorage.setItem('arcade.view', '2d'); } catch (e) {} render(); });
 $('quality').addEventListener('change', () => { try { localStorage.setItem('arcade.quality', $('quality').value); if ($('quality').value !== 'auto') localStorage.removeItem('arcade.lost'); } catch (e) {} if (three) { three.destroy(); three = null; } render(); });
 $('resetview').addEventListener('click', () => three && three.resetView());
-window.__arcade = { square: i => three && three.project(i), state: () => state };
-$('again').addEventListener('click', reset);
-$('level').addEventListener('change', () => computer());
-$('undo').addEventListener('click', () => { clearTimeout(timer); if (!hist.length) return; do { hist.pop(); state = replay(hist); } while (mode === 'cpu' && hist.length && state.turn !== 0); selected = -1; delete $('board').dataset.done; render(); computer(); });
+window.__arcade = { square: i => three && three.project(i), state: () => state, people, summary };
+$('again').addEventListener('click', () => { FX.unlock(); FX.play('start'); reset(); });
+$('side').addEventListener('change', () => reset());
+$('level').addEventListener('change', () => { level = +$('level').value; sync(); render(); computer(); });
+$('undo').addEventListener('click', () => { clearTimeout(timer); if (!hist.length) return; do { hist.pop(); state = replay(hist); } while (mode === 'cpu' && hist.length && state.turn !== hostSide); selected = -1; announced = ''; render(); computer(); });
 $('copy').addEventListener('click', () => { const done = () => { $('copy').textContent = 'Copied!'; setTimeout(() => { $('copy').textContent = 'Copy invite link'; }, 1500); }; $('link').select(); if (navigator.clipboard) navigator.clipboard.writeText($('link').value).then(done, () => {}); else { document.execCommand('copy'); done(); } });
+$('sharebtn').addEventListener('click', () => navigator.share && navigator.share({ title: 'Play ' + GAME_NAME[gid] + ' with me', text: (me.name || 'A friend') + ' invites you to a game of ' + GAME_NAME[gid] + '.', url: $('link').value }).catch(() => {}));
+$('profbtn').addEventListener('click', () => { pickers(); $('profile').showModal(); }); $('bar-bottom').addEventListener('click', () => { pickers(); $('profile').showModal(); });
+$('pname').addEventListener('change', () => { me.name = cleanName($('pname').value, ''); profileChanged(); }); $('oname').addEventListener('change', () => { opp.name = cleanName($('oname').value, 'Player 2'); store('opp', opp); render(); });
+$('pphoto').addEventListener('change', () => { const f = $('pphoto').files[0]; if (f) photo(f, d => { me.avatar = d; $('pphoto').value = ''; profileChanged(); pickers(); }); });
+$('recbtn').addEventListener('click', showRecords); $('wipe').addEventListener('click', () => { if (confirm('Delete all records in this browser?')) { store('log', []); store('records', {}); $('records').close(); } });
+$('mute').addEventListener('click', () => { look.mute = !look.mute; store('look', look); FX.mute(!!look.mute); render(); });
+for (const e of REACTS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.addEventListener('click', () => online() && talk({ t: 'react', e })); $('reacts').appendChild(b); }
+$('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text = $('msg').value.trim(); if (text && online()) talk({ t: 'chat', text: text.slice(0, 200) }); $('msg').value = ''; });
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
 if (role === 'guest') { mode = 'online'; chips(); render(); join(params.get('room')); } else { chips(); reset(); }

@@ -1,0 +1,17 @@
+import worker from './leaderboard-worker.js';
+const store = new Map(); const env = { BOARD: { get: async k => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } } };
+const call = (path, method = 'GET', body, origin = 'https://romal10.github.io', ip = '1.2.3.4') => worker.fetch(new Request('https://x.test' + path, { method, headers: { origin, 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: body && JSON.stringify(body) }), env);
+let bad = 0; const ok = (n, c) => { console.log(c ? 'ok ' : 'BAD', n); if (!c) bad++; };
+const post = (b, o, ip) => call('/result', 'POST', Object.assign({ id: 'abcd1234', game: 'chess', mode: 'online', level: -1, name: 'Ann', side: 0, result: 'win', moves: 30 }, b), o, ip);
+ok('rejects other websites', (await post({}, 'https://evil.example')).status === 403);
+ok('accepts a result', (await post({})).status === 200);
+ok('same result twice is ignored', (await (await post({})).json()).duplicate === true);
+ok('opponent confirms: verified', (await (await post({ name: 'Bob', side: 1, result: 'loss' })).json()).verified === true);
+ok('bad input rejected', (await post({ id: 'x', name: 'Eve' })).status === 400 && (await post({ result: 'cheat', id: 'zzzzzzzz' })).status === 400 && (await post({ moves: 2, id: 'qqqqqqqq' })).status === 400);
+ok('names are cleaned', (await post({ id: 'wxyz5678', name: '<b>Zed</b>' })).status === 200);
+await post({ id: 'cpu00001', mode: 'cpu', name: 'Cat', side: 0 });
+const top = await (await call('/top')).json(); console.log(JSON.stringify(top.chess));
+ok('board has players with counts', top.chess.find(r => r.name === 'Ann').v === 1 && top.chess.find(r => r.name === 'bZed/b') && top.players >= 3 && top.games >= 4);
+ok('cpu win is not verified', top.chess.find(r => r.name === 'Cat').v === 0 && top.chess.find(r => r.name === 'Cat').w === 1);
+let limited = 0; for (let i = 0; i < 30; i++) if ((await post({ id: 'r' + String(i).padStart(7, '0') }, undefined, '9.9.9.9')).status === 429) limited++; ok('rate limit', limited > 0);
+process.exit(bad ? 1 : 0);

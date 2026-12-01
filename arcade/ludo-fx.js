@@ -12,6 +12,12 @@ const SOUNDS = {
   turn: () => { tone(740, 0, .1, 'sine', .1); tone(988, .1, .16, 'sine', .1); },
   chat: () => tone(1200, 0, .09, 'sine', .07, 1600),
   join: () => [523, 659, 784].forEach((f, k) => tone(f, k * .07, .12, 'sine', .09)),
+  move: () => { tone(210, 0, .09, 'triangle', .16, 120); tone(980, 0, .03, 'square', .04); },
+  capture: () => { tone(160, 0, .14, 'sawtooth', .13, 70); tone(420, .02, .08, 'square', .05, 200); tone(95, .05, .2, 'sine', .15); },
+  check: () => { tone(880, 0, .1, 'square', .08); tone(660, .11, .16, 'square', .08); },
+  castle: () => { tone(200, 0, .08, 'triangle', .15, 120); tone(260, .12, .08, 'triangle', .15, 150); },
+  start: () => [392, 523, 659].forEach((f, k) => tone(f, k * .09, .14, 'triangle', .1)),
+  lose: () => [392, 349, 311, 262].forEach((f, k) => tone(f, k * .2, .28, 'sine', .12)),
   win: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, k) => { tone(f, k * .16, k === 7 ? .8 : .15, 'triangle', .16); tone(f / 2, k * .16, .15, 'sine', .08); })
 };
 function party(colors) {

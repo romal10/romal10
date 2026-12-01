@@ -37,6 +37,23 @@ button.cell:hover{transform:none;box-shadow:inset 0 0 0 3px #fff7}
 .hint::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#2fbf71cc;animation:breathe 1.2s ease-in-out infinite alternate;pointer-events:none}@keyframes breathe{to{transform:scale(1.35)}}
 .spark{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
 #views{margin-top:12px}.tip{color:var(--soft);font-size:14px}#stage{margin-top:8px;touch-action:none}#stage canvas{display:block;border-radius:14px;cursor:grab}.chip{display:inline-block;text-decoration:none;color:var(--ink);background:#3a1812;border:1px solid var(--line);border-radius:999px;padding:9px 18px}
+
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}header h1+p{margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.layout.chatting{grid-template-columns:minmax(0,1fr) 320px}
+.pbar{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:99px;background:#00000040;border:2px solid transparent;transition:border-color .3s,box-shadow .3s;width:min(100%,560px);margin:10px auto 0}
+.pbar.on{border-color:var(--sun);box-shadow:0 0 24px #ffb35c66}.pbar.won{border-color:#2fbf71;box-shadow:0 0 30px #2fbf71aa;animation:throb 1s ease-in-out infinite alternate}@keyframes throb{to{transform:scale(1.03)}}
+.face{width:46px;height:46px;border-radius:50%;display:inline-grid;place-items:center;font-size:28px;background:#ffffff22;border:3px solid #fff;overflow:hidden;flex:none}.face img{width:100%;height:100%;object-fit:cover}.face.huge{width:130px;height:130px;font-size:80px;margin:0 auto;animation:cheer .8s ease-in-out infinite alternate}@keyframes cheer{to{transform:scale(1.12) rotate(7deg)}}
+.pbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbar small{color:var(--soft)}
+.pdot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;flex:none}
+input[type=text]{font:inherit;color:var(--ink);background:#00000055;border:1px solid var(--line);border-radius:999px;padding:8px 15px}
+.panel.chat{position:sticky;top:12px}.panel h2{margin:0 0 10px;font-size:19px}
+#log{list-style:none;padding:0;margin:0;height:300px;overflow:auto;font-size:14px}#log li{margin:6px 0;padding:7px 11px;border-radius:14px;background:#ffffff18;overflow-wrap:anywhere;animation:in .3s ease}#log li.sys{background:none;color:var(--soft);font-style:italic}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#msg{flex:1;min-width:100px}#reacts button{padding:4px 9px;font-size:20px}
+#floaties span{position:fixed;bottom:-60px;font-size:54px;pointer-events:none;z-index:50;animation:float 2.8s ease-out forwards}@keyframes float{to{transform:translateY(-80vh) rotate(25deg);opacity:0}}
+dialog{max-width:min(560px,92vw);color:var(--ink);background:linear-gradient(160deg,#3a1710,#150a0c);border:1px solid var(--sun);border-radius:24px;padding:24px;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}@keyframes pop{from{transform:scale(.7);opacity:0}}
+#winbox{text-align:center}#wintitle{font-size:28px;margin:12px 0 4px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;text-align:left;border-bottom:1px solid #ffffff30}
+.icons button{padding:5px 9px;font-size:22px}.waiting{animation:wait 1.4s ease-in-out infinite}@keyframes wait{50%{opacity:.55}}.small{font-size:13px;color:var(--soft)}
+@media(max-width:860px){.layout.chatting{grid-template-columns:minmax(0,1fr)}.panel.chat{position:static}}
 footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{color:var(--sun)}
 @media (max-width:600px){#sun{width:56px;height:56px;top:14px;right:16px;box-shadow:0 0 40px 18px #ff8a3d55}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -45,25 +62,46 @@ footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{colo
 <body>
 <div id="sun" aria-hidden="true"></div>
 <main>
-  <h1>Sunset Arcade</h1>
-  <p>Didn't find what you were looking for? Stay a while and play.</p>
+  <header><div><h1>Sunset Arcade</h1><p>Didn't find what you were looking for? Stay a while and play.</p></div>
+  <nav class="row"><button id="profbtn" type="button">🧑 My profile</button><button id="recbtn" type="button">🏆 Records</button><button id="mute" type="button" aria-pressed="false">🔊 Sound</button></nav></header>
   <div class="row" id="games" role="group" aria-label="Game"></div>
   <section class="panel">
     <div class="row">
       <div class="row" id="modes" role="group" aria-label="Opponent"></div>
       <select id="level" aria-label="RomaX strength"><option value="0">Relaxed RomaX</option><option value="1" selected>Clever RomaX</option><option value="2">Tough RomaX</option></select>
+      <select id="side" aria-label="Which side you play"><option value="white">I play first</option><option value="black">I play second</option><option value="random">Random side</option></select>
       <button id="again" class="main">New game</button>
       <button id="undo">Undo</button>
     </div>
-    <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main">Copy invite link</button></div>
+    <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main">Copy invite link</button><button id="sharebtn" type="button" hidden>📤 Share…</button></div>
   </section>
-  <section class="panel"><div id="status" aria-live="polite"></div><div class="row" id="views" hidden><button id="view" type="button">2D view</button><button id="resetview" type="button">Reset camera</button><select id="quality" aria-label="Graphics quality"><option value="auto">Graphics: auto</option><option value="high">Graphics: high</option><option value="low">Graphics: low (safe)</option></select><span class="tip">Drag to turn the board · scroll or pinch to zoom</span></div><p id="note3d" class="tip"></p><div id="stage" hidden></div><div id="board"></div></section>
+  <div class="layout" id="layout"><div>
+  <section class="panel"><div class="pbar" id="bar-top"></div><div id="status" aria-live="polite" style="text-align:center;margin-top:10px"></div><div class="row" id="views" hidden><button id="view" type="button">2D view</button><button id="resetview" type="button">Reset camera</button><select id="quality" aria-label="Graphics quality"><option value="auto">Graphics: auto</option><option value="high">Graphics: high</option><option value="low">Graphics: low (safe)</option></select><span class="tip">Drag to turn the board · scroll or pinch to zoom</span></div><p id="note3d" class="tip"></p><div id="stage" hidden></div><div id="board"></div><div class="pbar" id="bar-bottom"></div></section></div>
+  <aside class="panel chat" id="chatbox" hidden>
+    <h2>💬 Chat</h2><ul id="log" aria-live="polite"></ul>
+    <div class="row" id="reacts" role="group" aria-label="Send a reaction"></div>
+    <form id="chatform" class="row"><input type="text" id="msg" maxlength="200" placeholder="Say something…" aria-label="Message"><button class="main">Send</button></form>
+  </aside></div>
   <footer>Online games connect your browsers directly using the free PeerJS service to find each other.<br><a href="https://github.com/romal10">Back to M. RomaX on GitHub</a></footer>
 </main>
-<script src="engine.js?v=20261201c"></script>
+<dialog id="profile"><h2>🧑 My profile</h2>
+  <p class="small">Your name and picture are shown to the person you play with. They stay in this browser.</p>
+  <div class="row"><span id="pface" class="face"></span><input type="text" id="pname" maxlength="16" placeholder="Your name" aria-label="Your name"></div>
+  <div class="row icons" id="picons" role="group" aria-label="Choose an icon"></div>
+  <label class="chip">📷 Upload a photo<input id="pphoto" type="file" accept="image/*" hidden></label>
+  <h2 style="margin-top:18px">🛋️ Second player on this screen</h2>
+  <div class="row"><span id="oface" class="face"></span><input type="text" id="oname" maxlength="16" placeholder="Name" aria-label="Second player's name"></div>
+  <div class="row icons" id="oicons" role="group" aria-label="Second player's icon"></div>
+  <form method="dialog"><button class="main">Done</button></form></dialog>
+<dialog id="records"><h2>🏆 Hall of fame</h2><p class="small">Kept in this browser.</p><div id="recbody"></div><form method="dialog" class="row"><button class="main">Close</button><button id="wipe" type="button">Clear records</button></form></dialog>
+<dialog id="winbox"><div id="winface" class="face huge"></div><h2 id="wintitle"></h2><p id="winsub"></p><form method="dialog"><button class="main">Hooray!</button></form></dialog>
+<div id="floaties" aria-hidden="true"></div>
+<script src="engine.js?v=20261201d"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="board3d.js?v=20261201c"></script>
-<script src="app.js?v=20261201c"></script>
+<script src="config.js?v=20261201d"></script>
+<script src="ludo-fx.js?v=20261201d"></script>
+<script src="board3d.js?v=20261201d"></script>
+<script src="app.js?v=20261201d"></script>
 </body>
 </html>
