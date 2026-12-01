@@ -81,10 +81,12 @@ const chess = {
     let v = 0;
     s.b.forEach((p, i) => { if (p === '.') return; const t = p.toLowerCase(), o = owner(p), r = i >> 3, c = i & 7;
       const centre = 14 - (Math.abs(3.5 - r) + Math.abs(3.5 - c)) * 2;
-      let x = VAL[t] + (t === 'n' || t === 'b' ? centre * 2 : t === 'p' ? (o === 0 ? 6 - r : r - 1) * 7 + centre / 2 : t === 'k' ? -centre : centre / 2);
+      let x = VAL[t] + (t === 'n' || t === 'b' ? centre * 2 - ((o === 0 ? r === 7 : r === 0) ? 14 : 0) : t === 'p' ? (o === 0 ? 6 - r : r - 1) * 7 + centre / 2 + ((c === 3 || c === 4) ? 9 : (c === 0 || c === 7) ? -6 : 0) : t === 'k' ? -centre : centre / 2);
       v += o === 0 ? x : -x; });
     return v;
   },
+  quiet: false,                                          // switched on only for hints: it looks at trades to the end, which is slower
+  tactical: (s, m) => s.b[m.to] !== '.' || !!m.ep || !!m.promo,
   order: (s, ms) => ms.sort((a, b) => (VAL[(s.b[b.to] || '.').toLowerCase()] || 0) - (VAL[(s.b[a.to] || '.').toLowerCase()] || 0))
 };
 
@@ -118,10 +120,21 @@ const reversi = {
 };
 
 /* ---------- computer player: alpha-beta (turn-aware, so passes work) ---------- */
+function qsearch(g, s, alpha, beta, d) {                 // only captures, so a trade in progress is never judged half-way
+  const stand = g.eval(s), max = s.turn === 0; if (d <= 0) return stand;
+  if (max) { if (stand >= beta) return stand; if (stand > alpha) alpha = stand; } else { if (stand <= alpha) return stand; if (stand < beta) beta = stand; }
+  let best = stand, ms = g.moves(s).filter(m => g.tactical(s, m)); if (g.order) ms = g.order(s, ms);
+  for (const m of ms) {
+    const v = qsearch(g, g.apply(s, m), alpha, beta, d - 1);
+    if (max) { if (v > best) best = v; if (v > alpha) alpha = v; } else { if (v < best) best = v; if (v < beta) beta = v; }
+    if (alpha >= beta) break;
+  }
+  return best;
+}
 function search(g, s, depth, alpha, beta) {
   const end = g.status(s);
   if (end) return end.winner < 0 ? 0 : (end.winner === 0 ? 1 : -1) * (1e6 + depth);
-  if (depth <= 0) return g.eval(s);
+  if (depth <= 0) return g.quiet ? qsearch(g, s, alpha, beta, 3) : g.eval(s);
   const max = s.turn === 0; let best = max ? -Infinity : Infinity;
   let ms = g.moves(s); if (g.order) ms = g.order(s, ms);
   for (const m of ms) {
@@ -153,6 +166,12 @@ function rate(g, key, s, move) {
   const cap = 1500, loss = Math.max(0, Math.min(cap, best - played)) / UNIT[key];
   return { loss, bestMove, white: Math.max(-1e4, Math.min(1e4, sign * played)) / UNIT[key] };       // white: value for player 0, in pawns
 }
-const api = { games: { chess, four, reversi }, think, rate };
+function best(g, s, depth) {
+  const sign = s.turn === 0 ? 1 : -1, was = g.quiet; let top = -Infinity, pick = null, ms = g.moves(s); if (g.order) ms = g.order(s, ms);
+  g.quiet = g.tactical ? true : was;
+  try { for (const m of ms) { const v = sign * search(g, g.apply(s, m), depth - 1, -Infinity, Infinity); if (v > top + 1e-9) { top = v; pick = m; } } } finally { g.quiet = was; }
+  return pick;
+}
+const api = { games: { chess, four, reversi }, think, rate, best };
 if (typeof module !== 'undefined') module.exports = api; else root.Arcade = api;
 })(this);

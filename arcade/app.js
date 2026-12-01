@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const $ = id => document.getElementById(id), FX = window.LudoFX;
-const { games, think, rate } = window.Arcade, Social = window.Social;
+const { games, think, rate, best } = window.Arcade, Social = window.Social;
 const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟','🎭'], FACES = ICONS.concat(['🤖', '❔']);
 const REACTS = ['👏','😂','😮','😡','🎉','❤️','🍀','🐌'], LEVELS = ['Relaxed', 'Clever', 'Tough'];
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
@@ -19,7 +19,7 @@ let me = Object.assign({ name: '', avatar: ICONS[Math.floor(Math.random() * 16)]
 me.name = cleanName(me.name, ''); me.avatar = cleanFace(me.avatar); if (!/^[a-z0-9]{14}$/.test(me.pid || '')) me.pid = rid(14); store('profile', me);
 let opp = Object.assign({ name: 'Player 2', avatar: '🎭' }, load('opp', {})); opp.name = cleanName(opp.name, 'Player 2'); opp.avatar = cleanFace(opp.avatar);
 const look = load('look', {}); FX.mute(!!look.mute);
-let rated = [], rateTimer = 0, analysed = '', jokers = 3, jokerKey = '', hintCache = { key: '', move: null, why: '' }, hintOn = !!look.hints;
+let hintBusy = false, rated = [], rateTimer = 0, analysed = '', jokers = 3, jokerKey = '', hintCache = { key: '', move: null, why: '' }, hintOn = !!look.hints;
 
 const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
@@ -129,7 +129,10 @@ const hintKey = () => gameId + ':' + hist.length;
 function currentHint() {
   const end = G().status(state); if (!helpOk() || end || seat() !== 'me') return null;
   const key = hintKey(); if (!(hintOn || jokerKey === key)) return null;
-  if (hintCache.key !== key) { const m = think(G(), state, 2); hintCache = { key, move: m || null, why: m ? explain(gid, state, m) : '' }; }
+  if (hintCache.key !== key) {                                 // thinking takes a moment: do it after the screen is drawn
+    if (!hintBusy) { hintBusy = true; const snap = state, g0 = gid; setTimeout(() => { hintBusy = false; if (hintKey() !== key || gid !== g0) return; const m = g0 === 'chess' ? best(G(), snap, 2) : think(G(), snap, 2); hintCache = { key, move: m || null, why: m ? explain(g0, snap, m) : '' }; render(); }, 40); }
+    return { pending: true };
+  }
   return hintCache.move ? hintCache : null;
 }
 function analyse() {
@@ -174,7 +177,7 @@ function renderHelp(end) {
   const h = currentHint(), ok = helpOk(), box = $('hint'), mine = seat() === 'me' && !end;
   $('hintbtn').textContent = '💡 Hints: ' + (hintOn ? 'on' : 'off'); $('hintbtn').setAttribute('aria-pressed', String(hintOn)); $('hintbtn').disabled = !ok;
   $('joker').textContent = '🃏 Joker (' + jokers + ')'; $('joker').disabled = !ok || jokers <= 0 || !mine || jokerKey === hintKey();
-  box.className = 'hintline' + (ok ? '' : ' off'); box.textContent = !ok ? 'Hints and the Joker are off in games against a friend, so it stays fair.' : h ? '💡 ' + h.why : '';
+  box.className = 'hintline' + (ok ? '' : ' off'); box.textContent = !ok ? 'Hints and the Joker are off in games against a friend, so it stays fair.' : h ? (h.pending ? '💡 Thinking…' : '💡 ' + h.why) : '';
   return h;
 }
 
