@@ -1,0 +1,134 @@
+/* Original 3D chess set drawn with three.js: turned wooden pieces, a carved knight, soft shadows, drag to look around. */
+(function () {
+'use strict';
+function create(host, onSquare) {
+  const T = window.THREE; if (!T) return null;
+  let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D chess board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100);
+  scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .55));
+  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const rim = new T.DirectionalLight(0xff7a3d, .45); rim.position.set(7, 4, -8); scene.add(rim);
+
+  /* procedural wood grain, so no image files are needed */
+  function wood(base, grain, seed) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); let n = seed;
+    const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { g.strokeStyle = grain; g.globalAlpha = .05 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; const y = rnd() * 256, a = rnd() * 9, p = rnd() * 6; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 40 + p) * a); g.stroke(); }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  const mat = (map, rough, extra) => new T.MeshStandardMaterial(Object.assign({ map, roughness: rough, metalness: .05 }, extra));
+  const lightSq = mat(wood('#e8c796', '#8a5a2c', 11), .45), darkSq = mat(wood('#8a4a26', '#2c1207', 29), .45), frame = mat(wood('#4a2312', '#150804', 47), .4);
+  const ivory = mat(wood('#f1ddb6', '#b58a55', 5), .28), ebony = mat(wood('#3b1d12', '#0d0402', 83), .24, { metalness: .15 });
+
+  const base = new T.Mesh(new T.BoxGeometry(9.4, .5, 9.4), frame); base.position.y = -.3; base.receiveShadow = true; scene.add(base);
+  const squares = [], marks = [];
+  const pos = i => new T.Vector3((i % 8) - 3.5, 0, Math.floor(i / 8) - 3.5);
+  for (let i = 0; i < 64; i++) {
+    const m = new T.Mesh(new T.BoxGeometry(1, .12, 1), ((i >> 3) + (i & 7)) % 2 ? darkSq : lightSq);
+    m.position.copy(pos(i)); m.position.y = -.06; m.receiveShadow = true; m.userData.sq = i; scene.add(m); squares.push(m);
+  }
+  function label(text, x, z) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ffcf94'; g.font = '600 40px -apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 32, 34);
+    const m = new T.Mesh(new T.PlaneGeometry(.38, .38), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, -.035, z); scene.add(m); return m; }
+  const labels = [];
+  for (let i = 0; i < 8; i++) labels.push(label('abcdefgh'[i], i - 3.5, 4.34), label(String(8 - i), -4.34, i - 3.5), label('abcdefgh'[i], i - 3.5, -4.34), label(String(8 - i), 4.34, i - 3.5));
+
+  /* turned profiles: [radius, height] */
+  const foot = [[0,0],[.34,0],[.35,.05],[.31,.1],[.33,.14],[.25,.19]];
+  const PROFILE = {
+    p: [...foot, [.15,.3],[.11,.46],[.2,.5],[.2,.54],[.11,.57],[.17,.66],[.17,.74],[.11,.82],[0,.85]],
+    r: [...foot, [.21,.3],[.19,.62],[.27,.68],[.27,.86],[.19,.86],[.19,.78],[0,.78]],
+    b: [...foot, [.15,.34],[.1,.62],[.22,.66],[.22,.7],[.11,.73],[.18,.86],[.17,.96],[.09,1.07],[.03,1.1],[.065,1.15],[.04,1.2],[0,1.21]],
+    q: [...foot, [.17,.36],[.11,.82],[.24,.86],[.24,.91],[.13,.94],[.17,1.06],[.27,1.2],[.18,1.18],[.08,1.24],[.09,1.31],[.04,1.36],[0,1.37]],
+    k: [...foot, [.18,.38],[.12,.86],[.25,.9],[.25,.95],[.14,.98],[.2,1.14],[.23,1.22],[.09,1.27],[0,1.28]],
+    n: [...foot, [.24,.26],[.24,.3],[0,.31]]
+  };
+  const lathe = pts => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), 40);
+  const GEO = {}; for (const k in PROFILE) GEO[k] = lathe(PROFILE[k]);
+  const horse = new T.Shape();
+  horse.moveTo(-.2, .28); horse.bezierCurveTo(-.3, .55, -.24, .85, -.04, 1.0); horse.lineTo(-.06, 1.15); horse.lineTo(.07, 1.04);
+  horse.bezierCurveTo(.2, 1.0, .27, .86, .35, .72); horse.bezierCurveTo(.4, .63, .33, .55, .25, .59); horse.bezierCurveTo(.17, .63, .1, .66, .05, .6);
+  horse.bezierCurveTo(.06, .5, .2, .42, .2, .28); horse.closePath();
+  const headGeo = new T.ExtrudeGeometry(horse, { depth: .16, bevelEnabled: true, bevelThickness: .05, bevelSize: .035, bevelSegments: 4, curveSegments: 24 }); headGeo.translate(0, 0, -.08);
+  const crenel = new T.BoxGeometry(.12, .12, .09), crossV = new T.BoxGeometry(.075, .3, .075), crossH = new T.BoxGeometry(.22, .075, .075), pearl = new T.SphereGeometry(.043, 12, 10), eye = new T.SphereGeometry(.028, 10, 8);
+
+  function piece(code) {
+    const type = code.toLowerCase(), white = code !== type, m = white ? ivory : ebony, g = new T.Group();
+    const add = (geo, x, y, z, material) => { const mesh = new T.Mesh(geo, material || m); mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); return mesh; };
+    add(GEO[type], 0, 0, 0);
+    if (type === 'r') for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; add(crenel, Math.cos(t) * .21, .9, Math.sin(t) * .21).rotation.y = Math.PI / 2 - t; }
+    if (type === 'k') { add(crossV, 0, 1.41, 0); add(crossH, 0, 1.44, 0); }
+    if (type === 'q') for (let a = 0; a < 10; a++) { const t = a * Math.PI / 5; add(pearl, Math.cos(t) * .26, 1.22, Math.sin(t) * .26); }
+    if (type === 'n') { const h = new T.Group(); const head = new T.Mesh(headGeo, m); head.castShadow = true; h.add(head);
+      for (const z of [-.13, .13]) { const e = new T.Mesh(eye, white ? ebony : ivory); e.position.set(.1, .87, z); h.add(e); }
+      h.rotation.y = white ? .7 : -.7; g.add(h); }
+    g.scale.setScalar(.96); g.userData.code = code; return g;
+  }
+
+  const dot = new T.CircleGeometry(.16, 32), ring = new T.RingGeometry(.4, .49, 40), plate = new T.PlaneGeometry(.98, .98);
+  function mark(sq, geo, color, opacity, y, pulse) { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = y; m.userData = { sq, pulse }; scene.add(m); marks.push(m); }
+
+  let live = new Array(64).fill(null), anims = [], selected = -1, azimuth = 0, elevation = .86, dist = 15, flipped = null;
+  function update(v) {
+    if (v.flipped !== flipped) { flipped = v.flipped; azimuth = flipped ? Math.PI : 0; }
+    selected = v.selected;
+    const next = new Array(64).fill(null), spare = [];
+    for (let i = 0; i < 64; i++) { if (live[i] && live[i].userData.code === v.board[i]) next[i] = live[i]; else if (live[i]) spare.push({ i, o: live[i] }); }
+    for (let i = 0; i < 64; i++) {
+      const code = v.board[i]; if (next[i] || code === '.') continue;
+      let k = spare.findIndex(s => s.o.userData.code === code && v.last && s.i === v.last.from && i === v.last.to);
+      if (k < 0) k = spare.findIndex(s => s.o.userData.code === code);
+      if (k >= 0) { const s = spare.splice(k, 1)[0]; next[i] = s.o; anims.push({ o: s.o, from: s.o.position.clone(), to: pos(i), t: 0, hop: code.toLowerCase() === 'n' ? 1.2 : .35 }); }
+      else { const o = piece(code); o.position.copy(pos(i)); scene.add(o); next[i] = o; if (v.last) anims.push({ o, from: pos(i).setY(1.4), to: pos(i), t: 0, hop: 0 }); }
+      next[i].userData.sq = i;
+    }
+    for (const s of spare) { anims = anims.filter(a => a.o !== s.o); anims.push({ o: s.o, from: s.o.position.clone(), to: s.o.position.clone().setY(-1.8), t: 0, hop: .8, gone: true }); }
+    live = next;
+    while (marks.length) { const m = marks.pop(); scene.remove(m); m.material.dispose(); }
+    if (v.last) for (const s of [v.last.from, v.last.to]) mark(s, plate, 0xffc23d, .34, .004);
+    if (selected >= 0) mark(selected, plate, 0xffe06a, .6, .006);
+    for (const s of v.hints) mark(s, v.board[s] === '.' ? dot : ring, 0x1fbf66, .85, .012, true);
+    if (v.check >= 0) mark(v.check, plate, 0xff1f0f, .65, .008, true);
+  }
+
+  function place() {
+    const r = dist * Math.cos(elevation);
+    camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.1, 0);
+  }
+  function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .76, innerHeight * .8)); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(host);
+
+  /* drag to orbit, wheel or pinch to zoom, tap to choose a square */
+  const ray = new T.Raycaster(), points = new Map(); let moved = 0, pinch = 0;
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); points.set(e.pointerId, [e.clientX, e.clientY]); if (points.size === 1) moved = 0; pinch = 0; });
+  canvas.addEventListener('pointermove', e => {
+    const p = points.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; points.set(e.pointerId, [e.clientX, e.clientY]);
+    if (points.size === 2) { const [a, b] = [...points.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = Math.min(22, Math.max(10, dist * pinch / d)); pinch = d; moved = 99; return; }
+    moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { azimuth -= dx * .008; elevation = Math.min(1.45, Math.max(.35, elevation + dy * .006)); }
+  });
+  canvas.addEventListener('pointercancel', e => points.delete(e.pointerId));
+  canvas.addEventListener('pointerup', e => {
+    points.delete(e.pointerId); if (moved > 6 || points.size) return;
+    const q = canvas.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - q.left) / q.width * 2 - 1, y: -(e.clientY - q.top) / q.height * 2 + 1 }, camera);
+    for (const hit of ray.intersectObjects(squares.concat(live.filter(Boolean)), true)) { let o = hit.object; while (o && o.userData.sq === undefined) o = o.parent; if (o) return onSquare(o.userData.sq); }
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(22, Math.max(10, dist + e.deltaY * .012)); }, { passive: false });
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
+  (function frame(now) {
+    requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before;
+    if (!host.offsetParent) return;
+    anims = anims.filter(a => { a.t = Math.min(1, a.t + dt * (calm ? 60 : 2.6)); const k = a.t * a.t * (3 - 2 * a.t); a.o.position.lerpVectors(a.from, a.to, k); a.o.position.y += Math.sin(Math.PI * k) * a.hop; if (a.t >= 1 && a.gone) scene.remove(a.o); return a.t < 1; });
+    for (let i = 0; i < 64; i++) { const o = live[i]; if (o && !anims.some(a => a.o === o)) o.position.y += ((i === selected ? .28 : 0) - o.position.y) * Math.min(1, dt * 12); }
+    for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
+    place(); renderer.render(scene, camera);
+  })(before);
+  return { update, resetView() { azimuth = flipped ? Math.PI : 0; elevation = .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
+    project(sq) { place(); camera.updateMatrixWorld(); const v = pos(sq).project(camera), q = canvas.getBoundingClientRect(); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height]; } };
+}
+window.Board3D = { create };
+})();

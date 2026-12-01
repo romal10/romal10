@@ -35,7 +35,7 @@ hero = f'''<defs>
 <rect width="1280" height="400" fill="url(#shade)"/>
 </g>
 {T(72,96,"SOFTWARE DEVELOPER",18,"#FFB35C",600,M,'letter-spacing="6"')}
-{T(68,188,"M. Romal X",88,"url(#shine)",800,F,'letter-spacing="-2"')}
+{T(68,188,"M. Romax",88,"url(#shine)",800,F,'letter-spacing="-2"')}
 {T(72,236,"I build products across web, desktop and mobile.",30,"#FFE3C8")}
 {T(72,336,"TypeScript   /   Python   /   Flutter   /   React Native   /   PowerShell",18,"#F3C9A6",500,M)}'''
 
@@ -58,7 +58,7 @@ hero = hero.replace('<defs>', '<defs>' + defs).replace('<style>', '<style>' + cs
 hero = hero.replace('<circle cx="990" cy="212" r="190"', sky + '<circle class="sun" cx="990" cy="212" r="190"')
 hero = hero.replace('<rect width="1280" height="400" fill="url(#shade)"/>', '<rect width="1280" height="400" fill="url(#shade)"/>' + birds + boat)
 hero = hero.replace('.r{{animation:none}}', '*{animation:none!important}').replace('.r{animation:none}', '*{animation:none!important}')
-svg("hero.svg", 1280, 400, hero, "M. Romal X, software developer: web, desktop and mobile")
+svg("hero.svg", 1280, 400, hero, "M. Romax, software developer: web, desktop and mobile")
 
 def card(name, w, h, kicker, title, lines, chips, foot, big=False):
     b = f'<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B0D10"/><stop offset="1" stop-color="#3A160F"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD58A"/><stop offset="1" stop-color="#D9481F"/></linearGradient></defs>'
@@ -86,6 +86,6 @@ body = '<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="
 body += '<style>.j{animation:j 1.8s ease-in-out infinite}@keyframes j{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-34px)}}.go{animation:go 1.4s ease-in-out infinite}@keyframes go{50%{transform:translateX(10px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>'
 body += '<rect x="1" y="1" width="1278" height="228" rx="18" fill="url(#g)" stroke="#FF8A3D" stroke-width="2"/>'
 body += T(40,58,"404  ·  WHAT YOU WANTED IS NOT HERE?",17,"#FFB35C",600,M,'letter-spacing="3"') + T(40,112,"Play me instead.",46,"#FFF7EE",800)
-body += T(40,150,"Chess, Four in a Row and Reversi. Invite a friend by link.",22,"#EBCBB4") + '<g class="go">' + T(40,196,"Enter the Sunset Arcade  →",24,"#FF9A4D",750) + '</g>' + p
-svg("arcade.svg",1280,230,body,"Sunset Arcade: play chess, Four in a Row and Reversi")
+body += T(40,150,"3D Chess, Ludo, Four in a Row and Reversi. Play by link.",22,"#EBCBB4") + '<g class="go">' + T(40,196,"Enter the Sunset Arcade  →",24,"#FF9A4D",750) + '</g>' + p
+svg("arcade.svg",1280,230,body,"Sunset Arcade: play 3D chess, Ludo, Four in a Row and Reversi")
 
