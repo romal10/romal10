@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M. RomaX · Home</title>
+<meta name="description" content="Welcome to the home of M. RomaX: featured work, and a small arcade with 3D chess and Ludo for when you are lost.">
+<link rel="canonical" href="https://romal10.github.io/romal10/">
+<meta property="og:type" content="website"><meta property="og:title" content="M. RomaX"><meta property="og:description" content="Featured work, plus a sunset arcade with 3D chess and Ludo.">
+<meta property="og:url" content="https://romal10.github.io/romal10/"><meta property="og:image" content="https://romal10.github.io/romal10/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#fff4e8;--soft:#f0d6c0;--sun:#ffb35c;--hot:#e4572b;--card:#1a0b0dcc;--line:#ffffff26}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#150a0c;overflow-x:hidden}
+/* ----- the sky ----- */
+#sky{position:fixed;inset:0;z-index:-3;background:linear-gradient(#1b0a14 0%,#4a1612 38%,#a8381a 66%,#ff8a3d 88%,#ffd08a 100%);background-size:100% 160%;animation:dawn 24s ease-in-out infinite alternate}
+@keyframes dawn{to{background-position:0 100%}}
+#stars{position:fixed;inset:0;z-index:-2;pointer-events:none}
+#sun{position:fixed;left:50%;bottom:-170px;width:min(60vw,420px);aspect-ratio:1;margin-left:calc(min(60vw,420px)/-2);border-radius:50%;z-index:-2;background:radial-gradient(circle at 50% 40%,#fff6d8,#ffd073 45%,#ff8a3d 100%);box-shadow:0 0 120px 60px #ff8a3d77;animation:rise 3.2s cubic-bezier(.2,.8,.2,1) both,bob 9s 3.2s ease-in-out infinite}
+@keyframes rise{from{transform:translateY(240px);opacity:0}}@keyframes bob{50%{transform:translateY(-22px)}}
+.wave{position:fixed;left:0;right:0;bottom:0;height:22vh;z-index:-1;pointer-events:none;opacity:.9}
+.wave svg{position:absolute;bottom:0;width:200%;height:100%;animation:drift 18s linear infinite}.wave.b svg{animation-duration:28s;animation-direction:reverse;opacity:.7}
+@keyframes drift{to{transform:translateX(-50%)}}
+.bird{position:fixed;font-size:18px;opacity:.6;z-index:-1;animation:fly linear infinite;pointer-events:none}
+@keyframes fly{from{transform:translateX(-10vw) translateY(0)}50%{transform:translateX(50vw) translateY(-30px)}to{transform:translateX(110vw) translateY(10px)}}
+/* ----- layout ----- */
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,calc(50vw - 560px));backdrop-filter:blur(10px);background:#150a0c66;border-bottom:1px solid var(--line)}
+header b{letter-spacing:.5px}header nav{display:flex;gap:6px;flex-wrap:wrap}
+a{color:inherit}.pill{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:#00000040;transition:transform .2s,box-shadow .2s,background .2s}.pill:hover{transform:translateY(-3px);box-shadow:0 10px 26px #0008}
+.pill.main{background:linear-gradient(90deg,var(--sun),var(--hot));color:#1c0b05;font-weight:700;border-color:transparent}
+main{max-width:1120px;margin:0 auto;padding:0 16px}
+.hero{min-height:84vh;display:flex;flex-direction:column;justify-content:center;padding:70px 0 40px}
+.eyebrow{font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.38em;color:var(--sun);text-transform:uppercase}
+h1{margin:6px 0 4px;font-size:clamp(54px,12vw,128px);line-height:1;letter-spacing:-3px;background:linear-gradient(100deg,#fff7ee 0%,#fff7ee 35%,#ffb35c 50%,#fff7ee 65%,#fff7ee 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+.type{font-size:clamp(20px,3.4vw,32px);min-height:1.5em;color:var(--soft)}.type::after{content:"";display:inline-block;width:3px;height:1em;margin-left:4px;vertical-align:-3px;background:var(--sun);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+h2{font-size:clamp(26px,4vw,38px);margin:0 0 6px}.lead{color:var(--soft);margin:0 0 22px}
+section{padding:46px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{position:relative;display:block;text-decoration:none;border-radius:24px;border:1px solid var(--line);background:var(--card);overflow:hidden;transition:transform .25s,box-shadow .3s,border-color .3s;transform-style:preserve-3d;will-change:transform}
+.card:hover{border-color:var(--sun);box-shadow:0 24px 60px #000a,0 0 40px #ff8a3d44}
+.card img{display:block;width:100%;height:auto}.card .t{padding:14px 18px 18px}.card h3{margin:0 0 2px;font-size:20px}.card p{margin:0;color:var(--soft);font-size:15px}
+.card::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,0%),#ffffff2e,transparent 45%);opacity:0;transition:opacity .3s;pointer-events:none}.card:hover::after{opacity:1}
+.games{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.game{padding:22px 20px;text-align:left}.game .ic{font-size:44px;display:block;margin-bottom:8px;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}.game:hover .ic{transform:rotate(-10deg) scale(1.25)}
+.skill{padding:20px}.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.chips span{font:13px ui-monospace,Menlo,monospace;padding:3px 10px;border-radius:99px;background:#ffffff1c}
+.skill h3{margin:0}.skill p{margin:4px 0 0;color:var(--soft);font-size:15px}
+details{margin:26px 0 0;padding:16px 20px;border-radius:18px;background:var(--card);border:1px solid var(--line)}summary{cursor:pointer;font-weight:700}details[open] .bug{animation:wob .6s}@keyframes wob{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+footer{max-width:1120px;margin:30px auto 0;padding:26px 16px 120px;color:var(--soft);font-size:14px;text-align:center}footer .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
+.hero>*{animation:up .9s cubic-bezier(.2,.8,.2,1) both}.hero>*:nth-child(2){animation-delay:.1s}.hero>*:nth-child(3){animation-delay:.2s}.hero>*:nth-child(4){animation-delay:.3s}@keyframes up{from{opacity:0;transform:translateY(30px)}}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:560px){header nav a:not(.main){display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div><canvas id="stars" aria-hidden="true"></canvas><div id="sun" aria-hidden="true"></div>
+<div class="wave" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 50 Q150 10 300 50 T600 50 T900 50 T1200 50 V100 H0Z" fill="#2a0f14"/></svg></div>
+<div class="wave b" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 60 Q150 30 300 60 T600 60 T900 60 T1200 60 V100 H0Z" fill="#150a0c"/></svg></div>
+<header><b>M. RomaX</b><nav><a class="pill" href="#work">Work</a><a class="pill" href="#about">About</a><a class="pill main" href="#play">Play a game</a></nav></header>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Welcome</div>
+    <h1>M. RomaX</h1>
+    <div class="type" id="type" aria-live="off">I build products across web, desktop and mobile.</div>
+    <div class="cta"><a class="pill main" href="#work">See my work</a><a class="pill" href="arcade/">♞ Play chess</a><a class="pill" href="https://github.com/romal10">GitHub</a><a class="pill" id="fb" href="#" hidden>Facebook</a></div>
+  </div>
+
+  <section id="work" class="reveal">
+    <h2>Featured work</h2><p class="lead">Application source code is private. These links lead to downloads and live apps.</p>
+    <div class="grid">
+      <a class="card" href="https://romal10.github.io/cv-studio-desktop/"><img src="assets/cv-studio.svg" alt="" loading="lazy"><div class="t"><h3>CV Studio</h3><p>CVs, job applications and career tools. Download page.</p></div></a>
+      <a class="card" href="https://drive-operations.expo.app"><img src="assets/drive-operations.svg" alt="" loading="lazy"><div class="t"><h3>Drive Operations</h3><p>Vehicle transfer management and invoicing. Live app.</p></div></a>
+      <a class="card" href="https://romal10.github.io/steuer-assistant-download/"><img src="assets/steuer-assistant.svg" alt="" loading="lazy"><div class="t"><h3>Steuer-Assistant</h3><p>Local-first tax document assistant. Downloads.</p></div></a>
+    </div>
+  </section>
+
+  <section id="about" class="reveal">
+    <h2>What I work on</h2><p class="lead">Local-first, private by default, and finished properly.</p>
+    <div class="grid">
+      <div class="card skill"><h3>🌐 Web</h3><p>Product front ends and services</p><div class="chips"><span>TypeScript</span><span>React</span><span>Next.js</span><span>Node.js</span><span>PostgreSQL</span></div></div>
+      <div class="card skill"><h3>📱 Mobile &amp; desktop</h3><p>Installable, cross-platform apps</p><div class="chips"><span>React Native (Expo)</span><span>Flutter</span><span>PWA</span></div></div>
+      <div class="card skill"><h3>🤖 AI &amp; documents</h3><p>Local-first assistants and OCR</p><div class="chips"><span>Python</span><span>Ollama</span></div></div>
+      <div class="card skill"><h3>⚙️ Automation</h3><p>Scripting, identity and access workflows</p><div class="chips"><span>PowerShell</span><span>Azure</span></div></div>
+    </div>
+  </section>
+
+  <section id="play" class="reveal">
+    <h2>Lost? Take a break</h2><p class="lead">Didn't find what you were looking for? Stay a while and play. Invite a friend with a link, or play against RomaX.</p>
+    <div class="grid games">
+      <a class="card game" href="arcade/"><span class="ic">♞</span><h3>3D Chess</h3><p>Move ratings, hints and a Joker</p></a>
+      <a class="card game" href="arcade/ludo.html"><span class="ic">🎲</span><h3>Ludo Royale</h3><p>2 to 4 players, house rules, chat</p></a>
+      <a class="card game" href="arcade/#game=four"><span class="ic">🔴</span><h3>Four in a Row</h3><p>Quick, friendly, endless</p></a>
+      <a class="card game" href="arcade/#game=reversi"><span class="ic">⚫</span><h3>Reversi</h3><p>Corners win games</p></a>
+    </div>
+    <details><summary>Press here only if you are a bug</summary><p class="bug">Nice try. You have been reproduced, logged and assigned to Future Me.<br>Future Me says: "Works on my machine."</p></details>
+  </section>
+</main>
+<footer><div class="row"><a class="pill" href="https://github.com/romal10">GitHub</a><a class="pill" href="arcade/">Sunset Arcade</a></div>Projects are shared free of charge and provided "as is", without warranty. Pre-release and work-in-progress features may change.</footer>
+<script>
+(function () {
+'use strict';
+var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Facebook (or any other) link: set it here and the button appears */
+var LINKS = { facebook: '' };
+if (/^https:\/\/(www\.)?facebook\.com\//.test(LINKS.facebook)) { var f = document.getElementById('fb'); f.href = LINKS.facebook; f.hidden = false; }
+
+/* typing headline */
+var lines = ['I build products across web, desktop and mobile.', 'Local-first. Private by default.', 'Works on my machine. Then on yours.', 'Lost? There is chess further down.'], el = document.getElementById('type');
+if (reduce) el.textContent = lines[0]; else (function () { var i = 0, n = lines[0].length, del = false; el.textContent = lines[0];
+  setInterval(function () { var s = lines[i];
+    if (!del) { n++; if (n >= s.length) { n = s.length; del = true; el._hold = 18; } } else if (el._hold > 0) el._hold--; else { n--; if (n <= 0) { del = false; i = (i + 1) % lines.length; n = 0; } }
+    el.textContent = lines[i].slice(0, n); }, 55); })();
+
+/* twinkling stars */
+var c = document.getElementById('stars'), x = c.getContext('2d'), stars = [], W, H;
+function size() { W = c.width = innerWidth; H = c.height = innerHeight; stars = []; for (var k = 0; k < Math.min(140, W * H / 9000); k++) stars.push({ x: Math.random() * W, y: Math.random() * H * .6, r: Math.random() * 1.4 + .3, p: Math.random() * 6.28, s: Math.random() * .02 + .005 }); }
+function draw() { x.clearRect(0, 0, W, H); for (var i = 0; i < stars.length; i++) { var s = stars[i]; s.p += s.s; x.globalAlpha = .35 + .65 * Math.abs(Math.sin(s.p)); x.fillStyle = '#fff4e0'; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.28); x.fill(); } if (!reduce) requestAnimationFrame(draw); }
+addEventListener('resize', size); size(); draw();
+
+/* birds */
+if (!reduce) for (var b = 0; b < 4; b++) { var d = document.createElement('div'); d.className = 'bird'; d.textContent = '︵'; d.style.top = (10 + b * 9) + 'vh'; d.style.animationDuration = (34 + b * 11) + 's'; d.style.animationDelay = (-b * 9) + 's'; document.body.appendChild(d); }
+
+/* reveal on scroll */
+var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .12 }) : null;
+document.querySelectorAll('.reveal').forEach(function (e) { if (io) io.observe(e); else e.classList.add('in'); });
+
+/* cards tilt towards the pointer */
+if (!reduce && matchMedia('(hover: hover)').matches) document.querySelectorAll('.card').forEach(function (cd) {
+  cd.addEventListener('pointermove', function (e) { var r = cd.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height; cd.style.setProperty('--x', px * 100 + '%'); cd.style.setProperty('--y', py * 100 + '%'); cd.style.transform = 'perspective(800px) rotateY(' + (px - .5) * 8 + 'deg) rotateX(' + (.5 - py) * 8 + 'deg) translateY(-4px)'; });
+  cd.addEventListener('pointerleave', function () { cd.style.transform = ''; }); });
+})();
+</script>
+</body>
+</html>
