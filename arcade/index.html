@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Arcade · M. Romal X</title>
+<meta name="description" content="Chess, Four in a Row and Reversi: play the computer, a friend by link, or team up against the computer.">
+<style>
+:root{--bg:#150a0c;--card:#24100f;--line:#6e2f1c;--ink:#fff1e2;--soft:#e0bda2;--sun:#ffb35c;--hot:#e4572b;--p0:#ffe9b8;--p1:#d9381f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:linear-gradient(#2a0f14,#8a2e17 38%,#2b100d 62%,#150a0c);background-attachment:fixed;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#sun{position:fixed;top:6vh;right:8vw;width:120px;height:120px;border-radius:50%;background:#fff0c9;box-shadow:0 0 90px 45px #ff8a3d66;animation:bob 9s ease-in-out infinite;z-index:-1}
+@keyframes bob{50%{transform:translateY(22px)}}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0;font-size:clamp(30px,6vw,52px);letter-spacing:-1px}h1+p{margin:4px 0 22px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;color:var(--ink);background:#3a1812;border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;transition:transform .15s,background .2s,box-shadow .2s}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0008}
+button[aria-pressed=true],button.main{background:linear-gradient(90deg,var(--sun),var(--hot));color:#1b0a06;border-color:transparent;font-weight:700}
+button:focus-visible,select:focus-visible,.cell:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.panel{background:#24100fd9;border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+#status{font-size:20px;font-weight:700;min-height:30px}
+#share{width:100%;margin-top:10px}#link{flex:1;min-width:200px;font:13px ui-monospace,Menlo,monospace;background:#120807;color:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
+#board{display:grid;margin:16px auto 0;width:min(100%,560px,76vh);gap:0;border:6px solid #4a2013;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px #000a}
+.cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:#b9683c;display:grid;place-items:center;container-type:size}
+button.cell:hover{transform:none;box-shadow:inset 0 0 0 3px #fff7}
+.light{background:#f4d3a6}
+.four .cell{background:#5a2214}.four .cell::before{content:"";position:absolute;inset:9%;border-radius:50%;background:#150a0c;box-shadow:inset 0 4px 8px #000c}
+.reversi .cell{background:#6b3a1c;box-shadow:inset 0 0 0 1px #00000055}
+.piece{font-size:78cqmin;line-height:1;font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans",serif;user-select:none;position:relative}
+.w{color:#fffaf0;text-shadow:0 0 2px #3a1507,0 0 2px #3a1507,0 3px 5px #0009}.b{color:#210b08;text-shadow:0 0 2px #ffd9a8aa,0 3px 5px #0006}
+.disc{position:absolute;inset:11%;border-radius:50%;box-shadow:inset 0 -6px 10px #0006,0 3px 6px #0008}
+.d0{background:radial-gradient(circle at 35% 30%,#fff,var(--p0) 55%,#d9a441)}.d1{background:radial-gradient(circle at 35% 30%,#ff9a6a,var(--p1) 55%,#6d1208)}
+.new .disc{animation:drop .45s cubic-bezier(.3,1.5,.5,1)}.new .piece{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}.flip .disc{animation:flip .55s ease}
+@keyframes drop{from{transform:translateY(-320%)}}@keyframes pop{from{transform:scale(.2) rotate(-25deg)}}@keyframes flip{50%{transform:rotateY(90deg) scale(1.1)}}
+.sel{background:#ffd34e!important}.last{box-shadow:inset 0 0 0 4px #ffce4a!important}.check{background:radial-gradient(#ff2d12,#b9683c 75%)!important}
+.win .disc{animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{transform:scale(1.16);filter:brightness(1.35)}}
+.hint::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#2fbf71cc;animation:breathe 1.2s ease-in-out infinite alternate;pointer-events:none}@keyframes breathe{to{transform:scale(1.35)}}
+.spark{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(108vh) rotate(720deg)}}
+footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{color:var(--sun)}
+@media (max-width:600px){#sun{width:56px;height:56px;top:14px;right:16px;box-shadow:0 0 40px 18px #ff8a3d55}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sun" aria-hidden="true"></div>
+<main>
+  <h1>Sunset Arcade</h1>
+  <p>Didn't find what you were looking for? Stay a while and play.</p>
+  <div class="row" id="games" role="group" aria-label="Game"></div>
+  <section class="panel">
+    <div class="row">
+      <div class="row" id="modes" role="group" aria-label="Opponent"></div>
+      <select id="level" aria-label="Computer strength"><option value="0">Relaxed</option><option value="1" selected>Clever</option><option value="2">Tough</option></select>
+      <button id="again" class="main">New game</button>
+      <button id="undo">Undo</button>
+    </div>
+    <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><button id="copy" class="main">Copy invite link</button></div>
+  </section>
+  <section class="panel"><div id="status" aria-live="polite"></div><div id="board"></div></section>
+  <footer>Online games connect your browsers directly using the free PeerJS service to find each other.<br><a href="https://github.com/romal10">Back to M. Romal X on GitHub</a></footer>
+</main>
+<script src="engine.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

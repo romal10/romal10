@@ -1,4 +1,4 @@
-<a href="https://github.com/romal10/cv-studio-desktop"><img src="assets/hero.svg" alt="Romal, software developer: web, desktop and mobile" width="100%"></a>
+<a href="https://github.com/romal10/cv-studio-desktop"><img src="assets/hero.svg" alt="M. Romal X, software developer: web, desktop and mobile" width="100%"></a>
 
 ## Featured work
 
@@ -10,6 +10,17 @@
 </p>
 
 <sub>Application source code is private; these links lead to downloads and live apps.</sub>
+
+## Lost? Take a break
+
+<a href="https://romal10.github.io/romal10/arcade/"><img src="assets/arcade.svg" alt="Sunset Arcade: play chess, Four in a Row and Reversi" width="100%"></a>
+
+<details>
+<summary><b>Press here only if you are a bug</b></summary>
+<br>
+Nice try. You have been reproduced, logged and assigned to Future Me.<br>
+Future Me says: "Works on my machine."
+</details>
 
 ## What I work on
 
