@@ -9,7 +9,7 @@ const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gol
 const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
 let mode = 'cpu', role = params.get('room') ? 'guest' : null;
-let three = null, note3d = '', use3d = (function () { try { return localStorage.getItem('arcade.2d') !== '1'; } catch (e) { return true; } })();
+let three = null, note3d = '', use3d = (function () { try { return localStorage.getItem('arcade.view') !== '2d'; } catch (e) { return true; } })();
 let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null;
 const G = () => games[gid];
 function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; if (q === 'auto') q = localStorage.getItem('arcade.lost') === '1' ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
@@ -89,8 +89,8 @@ function render() {
   prev = null;
   if (gid === 'chess' && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; } }
   const show3d = gid === 'chess' && use3d && !!three;
-  $('views').hidden = gid !== 'chess' || !window.THREE; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
-  $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : note3d; $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
+  $('views').hidden = gid !== 'chess'; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
+  $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; $('view').disabled = false; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
   if (show3d) { three.resize(); three.update({ board: state.b, selected, hints: moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
   const name = NAMES[gid];
   let text;
@@ -152,7 +152,7 @@ function chips() {
   const ludo = document.createElement('a'); ludo.className = 'chip'; ludo.href = 'ludo.html'; ludo.textContent = '\uD83C\uDFB2 Ludo (4 players)'; $('games').appendChild(ludo);
   make($('modes'), Object.entries(MODES), mode, k => { const was = online(); mode = k; if (online()) { if (!was) host(); } else { disconnect(); role = null; $('share').hidden = true; } chips(); reset(); });
 }
-$('view').addEventListener('click', () => { use3d = !use3d; note3d = ''; try { localStorage.setItem('arcade.2d', use3d ? '0' : '1'); } catch (e) {} render(); });
+$('view').addEventListener('click', () => { use3d = !use3d; note3d = ''; try { if (use3d) localStorage.removeItem('arcade.view'); else localStorage.setItem('arcade.view', '2d'); } catch (e) {} render(); });
 $('quality').addEventListener('change', () => { try { localStorage.setItem('arcade.quality', $('quality').value); if ($('quality').value !== 'auto') localStorage.removeItem('arcade.lost'); } catch (e) {} if (three) { three.destroy(); three = null; } render(); });
 $('resetview').addEventListener('click', () => three && three.resetView());
 window.__arcade = { square: i => three && three.project(i), state: () => state };
