@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id), FX = window.LudoFX;
 const { games, think, rate, best } = window.Arcade, Social = window.Social;
 const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟','🎭'], FACES = ICONS.concat(['🤖', '❔']);
-const REACTS = ['👏','😂','😮','😡','🎉','❤️','🍀','🐌'], LEVELS = ['Relaxed', 'Clever', 'Tough'];
+const REACTS = window.Reactions.LIST, LEVELS = ['Relaxed', 'Clever', 'Tough'];
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
 const MODES = { cpu: 'Play against RomaX', local: 'Two on one screen', online: 'Friend by link', team: 'Team up vs RomaX' };
 const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gold', 'Red'] }, GAME_NAME = { chess: 'Chess', four: 'Four in a Row', reversi: 'Reversi' };
@@ -267,7 +267,7 @@ function render() {
   $('status').textContent = text; $('status').classList.toggle('waiting', who === 'wait' && !end);
   $('side').hidden = !(mode === 'cpu' || mode === 'online') || role === 'guest';
   for (const o of $('side').options) o.textContent = { white: gid === 'chess' ? 'I play White' : 'I play first', black: gid === 'chess' ? 'I play Black' : 'I play second', random: 'Random side' }[o.value];
-  $('chatbox').hidden = !online(); $('layout').classList.toggle('chatting', online());
+  $('chatbox').hidden = !online(); rxdock.show(online()); $('layout').classList.toggle('chatting', online());
   $('undo').hidden = online(); $('level').hidden = !(mode === 'cpu' || mode === 'team') || role === 'guest'; $('level').value = String(level); $('again').hidden = role === 'guest';
   $('mute').textContent = look.mute ? '🔇 Muted' : '🔊 Sound'; $('mute').setAttribute('aria-pressed', String(!!look.mute));
   const sig = gameId + ':' + hist.length + ':' + gid; if (sig !== analysed) { analysed = sig; analyse(); }
@@ -348,13 +348,12 @@ function say(name, text, avatar) {
   const li = document.createElement('li'); if (name === null) { li.className = 'sys'; li.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ': '; li.append(avatar ? faceNode(avatar) : '', b, text); if (avatar) li.firstChild.style.cssText = 'width:22px;height:22px;font-size:14px;border-width:2px;vertical-align:middle;margin-right:6px'; }
   $('log').appendChild(li); while ($('log').children.length > 80) $('log').firstChild.remove(); $('log').scrollTop = 1e9;
 }
-function floatie(e) { const s = document.createElement('span'); s.textContent = e; s.style.left = 8 + Math.random() * 80 + 'vw'; $('floaties').appendChild(s); setTimeout(() => s.remove(), 3000); }
 function incoming(d, who) {
-  if (Date.now() - lastTalk < 350) return; lastTalk = Date.now();
-  if (d.t === 'react' && REACTS.includes(d.e)) { floatie(d.e); say(who.name, d.e, who.avatar); FX.play('chat'); }
-  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); FX.play('chat'); }
+  if (Date.now() - lastTalk < (d.t === 'react' ? 100 : 350)) return; lastTalk = Date.now();
+  if (d.t === 'react' && REACTS.includes(d.e)) { const n = window.Reactions.burst(d.e, { name: who.name, avatar: who.avatar, color: '#ffd36e' }); if (n === 1) say(who.name, d.e, who.avatar); FX.play('chat'); }
+  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); window.Reactions.toast({ name: who.name, avatar: who.avatar, color: '#ffd36e' }, d.text); FX.play('chat'); }
 }
-function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') floatie(m.e); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
+function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') window.Reactions.burst(m.e, { name: me.name || 'Me', avatar: me.avatar, color: '#7fd1ff' }); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
 
 /* ---------- online ---------- */
 function sync() { if (role === 'host' && conn && conn.open) conn.send({ t: 'state', game: gid, mode, hist, side: hostSide, level, id: gameId, players: people() }); }
@@ -392,11 +391,15 @@ function wire(c) {
     }
   });
 }
+let hostId = '';
+const linkFor = (g, id) => location.origin + location.pathname.replace(/[^/]*$/, '') + g + '.html#game=' + g + '&room=' + id;
+const INVITE = { chess: 'Think you can beat me at chess? ♞', four: 'Ready to lose at Four in a Row? 🔴', reversi: 'Up for a game of Reversi? ⚫' };
+const inviteText = () => '👋 Hey! ' + (me.name ? me.name + ' here. ' : '') + 'Wanna play something interesting? ' + INVITE[gid] + ' Join me on Sunset Arcade, add your name and we can start right away 👇';
 function host() {
   disconnect(); role = 'host';
   if (!window.Peer) { notice = 'Online play could not load. Check your connection and reload.'; return render(); }
   const id = 'mrx-' + rid(12); peer = new window.Peer(id);
-  peer.on('open', () => { $('link').value = location.origin + location.pathname + '#game=' + gid + '&room=' + id; $('share').hidden = false; Social.share($('sharebtns'), () => $('link').value, () => (me.name || 'A friend') + ' invites you to a game of ' + GAME_NAME[gid] + ' on Sunset Arcade:'); });
+  hostId = id; peer.on('open', () => { $('link').value = linkFor(gid, id); $('share').hidden = false; Social.share($('sharebtns'), () => $('link').value, inviteText); });
   peer.on('connection', c => { if (conn && conn.open) { c.on('open', () => c.close()); return; } wire(c); });
   peer.on('error', () => { notice = 'The online service is unreachable. Try again in a moment.'; render(); });
 }
@@ -408,7 +411,7 @@ function join(room) {
 }
 function chips() {
   const make = (box, items, active, pick) => { box.textContent = ''; for (const [key, label] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(key === active)); b.disabled = role === 'guest'; b.addEventListener('click', () => pick(key)); box.appendChild(b); } };
-  make($('games'), [['chess', '♞ Chess'], ['four', '● Four in a Row'], ['reversi', '◐ Reversi']], gid, k => { gid = k; if (online()) { const l = $('link'); l.value = l.value.replace(/game=\w+/, 'game=' + k); } chips(); reset(); });
+  make($('games'), [['chess', '♞ Chess'], ['four', '● Four in a Row'], ['reversi', '◐ Reversi']], gid, k => { gid = k; if (online() && hostId) $('link').value = linkFor(k, hostId); chips(); reset(); });
   const ludo = document.createElement('a'); ludo.className = 'chip'; ludo.href = 'ludo.html'; ludo.textContent = '🎲 Ludo (4 players)'; $('games').appendChild(ludo);
   make($('modes'), Object.entries(MODES), mode, k => { const was = online(); mode = k; friend = null; $('log').textContent = ''; if (online()) { if (!was) host(); } else { disconnect(); role = null; $('share').hidden = true; } chips(); reset(); });
 }
@@ -448,17 +451,18 @@ $('pphoto').addEventListener('change', () => { const f = $('pphoto').files[0]; i
 $('recbtn').addEventListener('click', showRecords); $('wipe').addEventListener('click', () => { if (confirm('Delete all records in this browser?')) { store('log', []); store('records', {}); $('records').close(); } });
 $('mute').addEventListener('click', () => { look.mute = !look.mute; store('look', look); FX.mute(!!look.mute); render(); });
 for (const e of REACTS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.addEventListener('click', () => online() && talk({ t: 'react', e })); $('reacts').appendChild(b); }
+const rxdock = window.Reactions.mount(e => online() && talk({ t: 'react', e }));
 $('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text = $('msg').value.trim(); if (text && online()) talk({ t: 'chat', text: text.slice(0, 200) }); $('msg').value = ''; });
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
-if (role === 'guest') { mode = 'online'; chips(); render(); join(params.get('room')); } else { chips(); reset(); }
+if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); join(params.get('room')); }); } else { chips(); reset(); }
 /* a button to see just the board, big; the overview brings back the report, chat and options */
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
   const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board';
   b.addEventListener('click', () => { const on = !window.Mobile.full(); window.Mobile.setFull(on); try { localStorage.setItem('arcade.mview', on ? 'board' : 'overview'); } catch (e) {} });
   const wa = document.createElement('button'); wa.type = 'button'; wa.id = 'wabtn'; wa.className = 'wabtn'; wa.textContent = '📲 Invite on WhatsApp'; wa.hidden = true;
-  wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent('Join me for a game on Sunset Arcade: ' + u), '_blank', 'noopener'); });
+  wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent(inviteText() + '\n\n' + u), '_blank', 'noopener'); });
   const sync = () => { wa.hidden = $('share').hidden || !$('link').value; }; new MutationObserver(sync).observe($('share'), { attributes: true, attributeFilter: ['hidden'] }); $('link').addEventListener('input', sync); setInterval(sync, 1500);
  window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; }); if (window.Mobile.full()) b.textContent = '⤡ Back to overview';
   let pref = ''; try { pref = localStorage.getItem('arcade.mview') || ''; } catch (e) {}

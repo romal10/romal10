@@ -13,7 +13,7 @@ function copyText(text) {
 }
 function share(box, getUrl, getText) {
   box.textContent = '';
-  const msg = () => getText() + ' ' + getUrl();
+  const msg = () => getText() + '\n\n' + getUrl();
   const say = (b, text) => { const old = b.dataset.label; b.textContent = text; setTimeout(() => { b.textContent = old; }, 2200); };
   const make = (label, title, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.label = label; b.title = title; if (cls) b.className = cls; b.addEventListener('click', () => fn(b)); box.appendChild(b); return b; };
   make('🟢 WhatsApp', 'Send the invite in WhatsApp', () => { window.open('https://wa.me/?text=' + encodeURIComponent(msg()), '_blank', 'noopener'); });

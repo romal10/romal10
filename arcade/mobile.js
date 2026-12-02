@@ -32,6 +32,12 @@ function chat() {
   const log = $('log'); if (log) new MutationObserver(() => { if (!body.classList.contains('chatOpen') && !box.hidden) dot.hidden = false; }).observe(log, { childList: true });
 }
 
+/* a soft ripple on the main buttons */
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('button.main'); if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.6, s = document.createElement('span'); s.className = 'ripplefx';
+  s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 600);
+}, true);
 window.Mobile = { mobile, setFull, onFull, relayout, full: () => state.full, $ };
 chat();
 })();
