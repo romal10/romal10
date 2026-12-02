@@ -11,17 +11,54 @@ function create(host, onPawn, onDie, onStep) {
   let key = '', pawns = [], can = [], turn = -1, die; const prog = {}, timers = {};
   function draw(v) {
     svg.textContent = ''; for (const k in prog) delete prog[k];
-    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, rx: .6, fill: v.wood, stroke: '#4a2312', 'stroke-width': .22 }, svg);
-    const dot = (c, fill, r) => el('circle', { cx: c[0] + .5, cy: c[1] + .5, r: r || .41, fill, stroke: '#3a1c10', 'stroke-width': .06 }, svg);
-    TRACK.forEach((c, k) => { const p = START.indexOf(k); dot(c, p >= 0 ? v.colors[p] : '#fffaf0'); });
+    const defs = el('defs', {}, svg), grad = (id, stops, attrs, tag) => { const g = el(tag || 'radialGradient', Object.assign({ id }, attrs || { cx: '35%', cy: '30%', r: '75%' }), defs); stops.forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g)); };
+    v.colors.forEach((c, p) => grad('pg' + p, [['0%', '#ffffffd0'], ['35%', c], ['100%', '#00000070']]));
+    grad('cell', [['0%', '#fffdf6'], ['70%', '#f3e6c8'], ['100%', '#d9c398']]);
+    grad('age', [['55%', '#0000'], ['100%', '#2a120a88']], { cx: '50%', cy: '50%', r: '72%' });
+    grad('dg', [['0%', '#ffffffb0'], ['55%', '#0000'], ['100%', '#0000004d']], { x1: 0, y1: 0, x2: 1, y2: 1 }, 'linearGradient');
+    grad('cyl', [['0%', '#000000c0'], ['16%', '#00000050'], ['34%', '#ffffff80'], ['46%', '#ffffff14'], ['72%', '#00000038'], ['100%', '#000000c0']], { x1: 0, y1: 0, x2: 1, y2: 0 }, 'linearGradient');
+    grad('psh', [['0%', '#000000d0'], ['65%', '#00000070'], ['100%', '#0000']], { cx: '50%', cy: '50%', r: '50%' });
+    grad('brass', [['0%', '#fff2b0'], ['55%', '#c89a2a'], ['100%', '#6d4a10']]);
+    const rnd = (() => { let t = 20261203; return () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; })();
+    const clip = el('clipPath', { id: 'bclip' }, defs); el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, rx: .6 }, clip);
+    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, rx: .6, fill: v.wood, stroke: '#3b1c0e', 'stroke-width': .26 }, svg);
+    const wear = el('g', { 'clip-path': 'url(#bclip)' }, svg);
+    for (let k = 0; k < 46; k++) { const y = -.1 + k * .25 + rnd() * .1, a1 = (rnd() - .5) * .5, a2 = (rnd() - .5) * .5;            /* wood grain */
+      el('path', { d: 'M-.1 ' + y.toFixed(2) + ' C3 ' + (y + a1).toFixed(2) + ' 7 ' + (y + a2).toFixed(2) + ' 11.1 ' + (y + (a1 - a2) * .5).toFixed(2), fill: 'none', stroke: '#4a2312', 'stroke-width': .02 + rnd() * .05, opacity: .08 + rnd() * .12 }, wear); }
+    for (let k = 0; k < 3; k++) { const cx = rnd() * 11, cy = rnd() * 11; for (let r = 1; r <= 3; r++) el('ellipse', { cx, cy, rx: .12 * r + .05, ry: .08 * r + .03, fill: 'none', stroke: '#3b1c0e', 'stroke-width': .025, opacity: .22 }, wear); }   /* knots */
+    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: '#6b3a1a', opacity: .1 }, wear);
+    for (let k = 0; k < 4; k++) el('ellipse', { cx: rnd() * 11, cy: rnd() * 11, rx: .7 + rnd() * 1.4, ry: .5 + rnd(), fill: '#3b1c0e', opacity: .07 }, wear);  /* old stains */
+    for (let k = 0; k < 55; k++) { const x = rnd() * 11, y = rnd() * 11, len = .25 + rnd() * 1.2, an = rnd() * Math.PI, light = rnd() > .45;   /* scratches */
+      const x2 = x + Math.cos(an) * len, y2 = y + Math.sin(an) * len, mx = (x + x2) / 2 + (rnd() - .5) * .25, my = (y + y2) / 2 + (rnd() - .5) * .25;
+      el('path', { d: 'M' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Q' + mx.toFixed(2) + ' ' + my.toFixed(2) + ' ' + x2.toFixed(2) + ' ' + y2.toFixed(2), fill: 'none', stroke: light ? '#fff0d0' : '#2a120a', 'stroke-width': .012 + rnd() * .02, 'stroke-linecap': 'round', opacity: light ? .25 + rnd() * .3 : .2 + rnd() * .25 }, wear); }
+    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: 'url(#age)' }, wear);                                                     /* darker, worn edges */
+    el('rect', { x: .05, y: .05, width: 10.9, height: 10.9, rx: .5, fill: 'none', stroke: '#ffffff35', 'stroke-width': .05 }, svg); el('rect', { x: -.02, y: -.02, width: 11.04, height: 11.04, rx: .55, fill: 'none', stroke: '#2a120a99', 'stroke-width': .05 }, svg);
+    CORNER.forEach((c, p) => { el('rect', { x: c[0] - .1, y: c[1] - .1, width: 2.2, height: 2.2, rx: .35, fill: v.colors[p], opacity: .3 }, svg); el('rect', { x: c[0] - .1, y: c[1] - .1, width: 2.2, height: 2.2, rx: .35, fill: 'none', stroke: '#2a120a', 'stroke-width': .04, opacity: .55 }, svg); });
+    [[.15, .15], [10.85, .15], [.15, 10.85], [10.85, 10.85]].forEach(([x, y]) => { el('circle', { cx: x, cy: y + .03, r: .12, fill: '#0006' }, svg); el('circle', { cx: x, cy: y, r: .11, fill: 'url(#brass)', stroke: '#4a2f08', 'stroke-width': .02 }, svg); });
+    el('circle', { cx: 5.5, cy: 5.5, r: .8, fill: 'none', stroke: '#3b1c0e', 'stroke-width': .05, opacity: .45 }, svg); el('path', { d: 'M5.5 4.8 L5.68 5.32 L6.2 5.5 L5.68 5.68 L5.5 6.2 L5.32 5.68 L4.8 5.5 L5.32 5.32 Z', fill: '#3b1c0e', opacity: .45 }, svg);   /* engraved star in the middle */
+    const dot = (c, fill, r) => { const R = r || .41, x = c[0] + .5, y = c[1] + .5; el('circle', { cx: x - .02, cy: y - .03, r: R + .05, fill: '#2a120a', opacity: .55 }, svg); el('circle', { cx: x + .02, cy: y + .03, r: R + .04, fill: '#fff6dd', opacity: .35 }, svg);   /* carved into the wood */
+      const d = el('circle', { cx: x, cy: y, r: R, fill: fill === '#fffaf0' ? 'url(#cell)' : fill, stroke: '#3a1c10', 'stroke-width': .06 }, svg); if (fill !== '#fffaf0') el('circle', { cx: x, cy: y, r: R, fill: 'url(#dg)' }, svg); el('circle', { cx: x - .12, cy: y - .13, r: R * .3, fill: '#fff6' }, svg); return d; };
+    TRACK.forEach((c, k) => { const p = START.indexOf(k); dot(c, p >= 0 ? v.colors[p] : '#fffaf0'); if (p >= 0) { const t = el('text', { x: c[0] + .5, y: c[1] + .5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', 'font-size': .55, 'font-weight': 700 }, svg); t.textContent = ['▶', '▼', '◀', '▲'][p]; } });
     HOME.forEach((list, p) => list.forEach(c => dot(c, v.colors[p], .34)));
     CORNER.forEach((c, p) => { for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], v.colors[p]); });
     die = el('g', { class: 'flatdie' }, svg); die.addEventListener('click', onDie);
     pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => { const g = el('g', { class: 'pawn' }, svg);
-      el('circle', { class: 'halo', r: .5, fill: 'none', stroke: '#222', 'stroke-width': .1 }, g); el('circle', { r: .31, fill: v.colors[p], stroke: '#fff', 'stroke-width': .09 }, g); el('circle', { cx: -.09, cy: -.1, r: .08, fill: '#fff9' }, g);
+      el('ellipse', { class: 'halo', cx: 0, cy: .16, rx: .52, ry: .24, fill: 'none', stroke: '#fff', 'stroke-width': .1 }, g); const b = el('g', { class: 'pbody' }, g), f = 'url(#pg' + p + ')', col = v.colors[p];
+      /* the same turned shape as the 3D pawn: flared foot, tapering waist, neck, collar and a round head */
+      const K = .92, P = [[.33, 0], [.34, .07], [.24, .13], [.13, .42], [.10, .50], [.17, .55], [0, .57]], mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], fx = n => n.toFixed(3);
+      const prof = (sign) => P.map(pt => [sign * pt[0], -pt[1] * K]), pr = prof(1), pl = prof(-1).reverse(), curve = pts => { let d = ''; for (let k = 1; k < pts.length - 1; k++) { const m = mid(pts[k], pts[k + 1]); d += ' Q' + fx(pts[k][0]) + ' ' + fx(pts[k][1]) + ' ' + fx(m[0]) + ' ' + fx(m[1]); } return d + ' L' + fx(pts[pts.length - 1][0]) + ' ' + fx(pts[pts.length - 1][1]); };
+      const bodyD = 'M' + fx(pr[0][0]) + ' ' + fx(pr[0][1]) + curve(pr) + ' L' + fx(pl[0][0]) + ' ' + fx(pl[0][1]) + curve(pl) + ' Z', hy = -.68 * K;
+      el('ellipse', { cx: .06, cy: .03, rx: .46, ry: .17, fill: 'url(#psh)' }, b);
+      el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: col }, b); el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: 'url(#cyl)' }, b);
+      el('path', { d: bodyD, fill: col, stroke: '#0000004d', 'stroke-width': .02 }, b); el('path', { d: bodyD, fill: 'url(#cyl)' }, b);
+      el('ellipse', { cx: 0, cy: -.55 * K, rx: .17, ry: .055, fill: '#ffffff40' }, b);                                                      /* collar top */
+      el('ellipse', { cx: -.1, cy: -.26 * K, rx: .022, ry: .12, fill: '#fff', opacity: .55 }, b);                                           /* shine along the waist */
+      el('ellipse', { cx: 0, cy: hy + .15, rx: .15, ry: .045, fill: '#00000050' }, b);                                                      /* head casts a little shade on the collar */
+      el('circle', { cx: 0, cy: hy, r: .19, fill: f, stroke: '#00000055', 'stroke-width': .02 }, b);
+      el('ellipse', { cx: -.07, cy: hy - .075, rx: .06, ry: .045, fill: '#fff', opacity: .85 }, b); el('circle', { cx: -.09, cy: hy - .09, r: .02, fill: '#fff' }, b);
       g.addEventListener('click', () => { if (p === turn && can.includes(i)) onPawn(i); }); return g; }));
   }
-  const put = (g, p, i, n) => { const xy = cell(p, i, n); g.style.transform = 'translate(' + (xy[0] + .5) + 'px,' + (xy[1] + .5) + 'px)'; };
+  const put = (g, p, i, n) => { const xy = cell(p, i, n); g.style.transform = 'translate(' + (xy[0] + .5) + 'px,' + (xy[1] + .72) + 'px)'; };
   /* a pawn walks field by field: each step is a little hop with a ripple where it lands */
   function walk(g, p, i, to, jump) {
     const id = p + '.' + i, from = prog[id];
@@ -37,8 +74,8 @@ function create(host, onPawn, onDie, onStep) {
       const k = v.colors.join() + v.wood; if (k !== key) { key = k; draw(v); }
       can = v.can; turn = v.turn; die.textContent = '';
       el('rect', { x: 7.6, y: 7.6, width: .01, height: .01, fill: 'none' }, die);
-      if (v.die) { el('rect', { x: 7.7, y: 7.7, width: 1.3, height: 1.3, rx: .28, fill: v.dieBg, stroke: '#3a1c10', 'stroke-width': .07 }, die);
-        const on = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] }[v.die]; for (const n of on) el('circle', { cx: 8.02 + (n % 3) * .33, cy: 8.02 + Math.floor(n / 3) * .33, r: .12, fill: v.diePip }, die); }
+      if (v.die) { el('rect', { x: 7.76, y: 7.84, width: 1.3, height: 1.3, rx: .28, fill: '#0007' }, die); el('rect', { x: 7.7, y: 7.7, width: 1.3, height: 1.3, rx: .28, fill: v.dieBg, stroke: '#3a1c10', 'stroke-width': .07 }, die); el('rect', { x: 7.7, y: 7.7, width: 1.3, height: 1.3, rx: .28, fill: 'url(#dg)' }, die);
+        const on = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] }[v.die]; for (const n of on) { const px = 8.02 + (n % 3) * .33, py = 8.02 + Math.floor(n / 3) * .33; el('circle', { cx: px + .015, cy: py + .02, r: .12, fill: '#0005' }, die); el('circle', { cx: px, cy: py, r: .12, fill: v.diePip }, die); el('circle', { cx: px - .035, cy: py - .04, r: .035, fill: '#fff8' }, die); } }
       for (let p = 0; p < 4; p++) for (let i = 0; i < 4; i++) { const g = pawns[p][i], xy = cell(p, i, v.pieces[p][i]); g.style.display = v.seats.includes(p) ? '' : 'none'; walk(g, p, i, v.pieces[p][i], v.jump); const on = turn === p && can.includes(i); g.classList.toggle('can', on); if (on) svg.appendChild(g); }
     },
     resize() {}, resetView() {}, topView() {}
