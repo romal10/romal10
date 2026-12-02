@@ -18,7 +18,7 @@ function makeCube(extraClass) {
   const stage = el('div', 'dstage ' + (extraClass || '')), scene = el('div', 'dscene idle'), tilt = el('div', 'tilt'), cube = el('div', 'cube'), shadow = el('div', 'dshadow');
   for (let v = 1; v <= 6; v++) { const f = el('div', 'f f' + v); for (let k = 0; k < 9; k++) f.appendChild(el('i', PIPS[v].includes(k) ? '' : 'off')); cube.appendChild(f); }
   tilt.appendChild(cube); scene.appendChild(tilt); stage.append(shadow, scene);
-  const cur = { x: -24, y: -32 }; cube.style.transform = 'rotateX(-24deg) rotateY(-32deg)';
+  const cur = { x: -11, y: -15 }; cube.style.transform = 'rotateX(-11deg) rotateY(-15deg)';
   let anim = null;
   const api = {
     stage, scene, cube,

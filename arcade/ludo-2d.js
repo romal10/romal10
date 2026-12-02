@@ -5,14 +5,26 @@ const NS = 'http://www.w3.org/2000/svg', START = [0,10,20,30], CORNER = [[0,0],[
 const TRACK = [[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],[10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]];
 const HOME = [[[1,5],[2,5],[3,5],[4,5]], [[5,1],[5,2],[5,3],[5,4]], [[9,5],[8,5],[7,5],[6,5]], [[5,9],[5,8],[5,7],[5,6]]];
 const cell = (p, i, prog) => prog < 0 ? [CORNER[p][0] + (i % 2), CORNER[p][1] + (i >> 1)] : prog >= 40 ? HOME[p][prog - 40] : TRACK[(START[p] + prog) % 40];
+/* the yard slot each pawn sits in while at home; players can rearrange them and the arrangement stays (shared with the 3D table) */
+const slots = [[0,1,2,3],[0,1,2,3],[0,1,2,3],[0,1,2,3]];
+try { const s = JSON.parse(localStorage.getItem('ludo.slots') || 'null'); if (Array.isArray(s) && s.length === 4 && s.every(a => Array.isArray(a) && a.length === 4 && [0,1,2,3].every(k => a.includes(k)))) s.forEach((a, p) => a.forEach((k, i) => { slots[p][i] = k; })); } catch (e) {}
+const saveSlots = () => { try { localStorage.setItem('ludo.slots', JSON.stringify(slots)); } catch (e) {} };
+const cellOf = (p, i, prog) => cell(p, prog < 0 ? slots[p][i] : i, prog);
+/* each pawn of a colour is a slightly different strength: some bold, some softer */
+const TINT = [[1, 1.06], [.84, .9], [.96, 1], [.7, .82]];
+function tint(hex, i) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sat = 0, l = (mx + mn) / 2; const d = mx - mn;
+  if (d) { sat = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  const t = TINT[i % 4]; sat = Math.min(1, sat * t[0]); l = Math.min(.66, l * t[1]);
+  const q = (a, c, x) => { if (x < 0) x += 1; if (x > 1) x -= 1; return x < 1 / 6 ? a + (c - a) * 6 * x : x < .5 ? c : x < 2 / 3 ? a + (c - a) * (2 / 3 - x) * 6 : a; }, c2 = l < .5 ? l * (1 + sat) : l + sat - l * sat, a2 = 2 * l - c2, ch = x => Math.round(q(a2, c2, x) * 255).toString(16).padStart(2, '0');
+  return '#' + ch(h + 1 / 3) + ch(h) + ch(h - 1 / 3); }
 function create(host, onPawn, onDie, onStep) {
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const svg = el('svg', { viewBox: '-0.2 -0.2 11.4 11.4', class: 'flat', role: 'img', 'aria-label': 'Ludo board' }, host);
-  let key = '', pawns = [], can = [], turn = -1, die; const prog = {}, timers = {};
+  let key = '', pawns = [], can = [], turn = -1, die, dragged = false; const prog = {}, timers = {};
   function draw(v) {
     svg.textContent = ''; for (const k in prog) delete prog[k];
     const defs = el('defs', {}, svg), grad = (id, stops, attrs, tag) => { const g = el(tag || 'radialGradient', Object.assign({ id }, attrs || { cx: '35%', cy: '30%', r: '75%' }), defs); stops.forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g)); };
-    v.colors.forEach((c, p) => grad('pg' + p, [['0%', '#ffffffd0'], ['35%', c], ['100%', '#00000070']]));
+    v.colors.forEach((c, p) => [0,1,2,3].forEach(i => grad('pg' + p + i, [['0%', '#ffffffd0'], ['35%', tint(c, i)], ['100%', '#00000070']])));
     grad('cell', [['0%', '#fffdf6'], ['70%', '#f3e6c8'], ['100%', '#d9c398']]);
     grad('age', [['55%', '#0000'], ['100%', '#2a120a88']], { cx: '50%', cy: '50%', r: '72%' });
     grad('dg', [['0%', '#ffffffb0'], ['55%', '#0000'], ['100%', '#0000004d']], { x1: 0, y1: 0, x2: 1, y2: 1 }, 'linearGradient');
@@ -44,10 +56,10 @@ function create(host, onPawn, onDie, onStep) {
     HOME.forEach((list, p) => list.forEach(c => dot(c, v.colors[p], .34)));
     CORNER.forEach((c, p) => { for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], v.colors[p]); });
     die = el('g', { class: 'flatdie' }, svg); die.addEventListener('click', onDie);
-    pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => { const g = el('g', { class: 'pawn' }, svg);
+    pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => { const g = el('g', { class: 'pawn' }, svg); el('circle', { class: 'hit', cx: 0, cy: -.3, r: .62, fill: '#0000' }, g);   /* a generous invisible target for a fingertip */
       el('ellipse', { class: 'halo', cx: 0, cy: .16, rx: .56, ry: .26, fill: 'none', stroke: '#fff', 'stroke-width': .1 }, g);
       el('ellipse', { class: 'pshadow', cx: .07, cy: .17, rx: .52, ry: .19, fill: 'url(#psh)' }, g);                                          /* stays on the board while the pawn hops */
-      const b = el('g', { class: 'pbody' }, g), t = el('g', { transform: 'translate(0 .14) scale(1.2)' }, b), f = 'url(#pg' + p + ')', col = v.colors[p];
+      const b = el('g', { class: 'pbody' }, g), t = el('g', { transform: 'translate(0 .14) scale(1.2)' }, b), f = 'url(#pg' + p + i + ')', col = tint(v.colors[p], i);
       /* the same turned shape as the 3D pawn: flared foot, tapering waist, neck, collar and a round head, in glossy plastic */
       const K = .92, P = [[.33, 0], [.34, .07], [.24, .13], [.13, .42], [.10, .50], [.17, .55], [0, .57]], mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], fx = n => n.toFixed(3);
       const prof = (sign) => P.map(pt => [sign * pt[0], -pt[1] * K]), pr = prof(1), pl = prof(-1).reverse(), curve = pts => { let d = ''; for (let k = 1; k < pts.length - 1; k++) { const m = mid(pts[k], pts[k + 1]); d += ' Q' + fx(pts[k][0]) + ' ' + fx(pts[k][1]) + ' ' + fx(m[0]) + ' ' + fx(m[1]); } return d + ' L' + fx(pts[pts.length - 1][0]) + ' ' + fx(pts[pts.length - 1][1]); };
@@ -60,9 +72,19 @@ function create(host, onPawn, onDie, onStep) {
       el('circle', { cx: 0, cy: hy, r: .19, fill: f, stroke: '#00000060', 'stroke-width': .02 }, t);
       el('ellipse', { cx: .07, cy: hy + .08, rx: .08, ry: .05, fill: '#fff', opacity: .16 }, t);                                                  /* light bouncing back from the board */
       el('ellipse', { cx: -.07, cy: hy - .08, rx: .075, ry: .05, fill: '#fff', opacity: .92 }, t); el('circle', { cx: -.095, cy: hy - .095, r: .022, fill: '#fff' }, t);
-      g.addEventListener('click', () => { if (p === turn && can.includes(i)) onPawn(i); }); return g; }));
+      g.addEventListener('click', () => { if (dragged) { dragged = false; return; } if (p === turn && can.includes(i)) onPawn(i); else { g.classList.remove('wobble'); void g.getBoundingClientRect(); g.classList.add('wobble'); setTimeout(() => g.classList.remove('wobble'), 500); } });
+      /* a pawn in its yard can be picked up and set down in another spot; it stays there until it leaves home */
+      g.addEventListener('pointerdown', e => { if (prog[p + '.' + i] >= 0 || prog[p + '.' + i] === undefined) return; const m = svg.getScreenCTM(); if (!m) return; const o = { x: e.clientX, y: e.clientY, on: false }; let id = e.pointerId;
+        const pt = ev => { const q = svg.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; return q.matrixTransform(svg.getScreenCTM().inverse()); };
+        const move = ev => { if (ev.pointerId !== id) return; if (!o.on && Math.hypot(ev.clientX - o.x, ev.clientY - o.y) > 9) { o.on = true; dragged = true; g.style.transitionDuration = '0s'; g.classList.add('lift'); try { g.setPointerCapture(id); } catch (x) {} }
+          if (o.on) { const c = CORNER[p], q = pt(ev); g.style.transform = 'translate(' + Math.max(c[0] - .4, Math.min(c[0] + 2.4, q.x)) + 'px,' + Math.max(c[1] + .1, Math.min(c[1] + 2.5, q.y)) + 'px)'; } };
+        const up = ev => { if (ev.pointerId !== id) return; g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); g.classList.remove('lift'); if (!o.on) return;
+          const q = pt(ev); let best = 0, bd = 1e9; for (let s = 0; s < 4; s++) { const c = cell(p, s, -1), d = Math.hypot(c[0] + .5 - q.x, c[1] + .5 - q.y); if (d < bd) { bd = d; best = s; } }
+          const j = slots[p].findIndex((s, k) => s === best && k !== i); g.style.transitionDuration = '.16s'; if (j >= 0) { slots[p][j] = slots[p][i]; const og = pawns[p][j]; og.style.transitionDuration = '.16s'; put(og, p, j, -1); } slots[p][i] = best; saveSlots(); put(g, p, i, -1); setTimeout(() => { dragged = false; }, 60); };
+        g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); });
+      return g; }));
   }
-  const put = (g, p, i, n) => { const xy = cell(p, i, n); g.style.transform = 'translate(' + (xy[0] + .5) + 'px,' + (xy[1] + .72) + 'px)'; };
+  const put = (g, p, i, n) => { const xy = cellOf(p, i, n); g.style.transform = 'translate(' + (xy[0] + .5) + 'px,' + (xy[1] + .72) + 'px)'; };
   /* a pawn walks field by field: each step is a little hop with a ripple where it lands */
   function walk(g, p, i, to, jump) {
     const id = p + '.' + i, from = prog[id];
@@ -73,7 +95,7 @@ function create(host, onPawn, onDie, onStep) {
     (function hop() { at++; put(g, p, i, at); g.classList.add('hop'); setTimeout(() => g.classList.remove('hop'), 185); if (onStep) onStep(); landed(p, i, at);
       if (at < to) timers[id] = setTimeout(hop, 190); else setTimeout(() => { g.style.transitionDuration = ''; }, 200); })();
   }
-  function landed(p, i, n) { const xy = cell(p, i, n), r = el('circle', { class: 'ripple', cx: xy[0] + .5, cy: xy[1] + .5, r: .3, fill: 'none', stroke: '#fff', 'stroke-width': .06 }, svg); svg.insertBefore(r, svg.firstChild.nextSibling); setTimeout(() => r.remove(), 600); }
+  function landed(p, i, n) { const xy = cellOf(p, i, n), r = el('circle', { class: 'ripple', cx: xy[0] + .5, cy: xy[1] + .5, r: .3, fill: 'none', stroke: '#fff', 'stroke-width': .06 }, svg); svg.insertBefore(r, svg.firstChild.nextSibling); setTimeout(() => r.remove(), 600); }
   return {
     update(v) {
       const k = v.colors.join() + v.wood; if (k !== key) { key = k; draw(v); }
