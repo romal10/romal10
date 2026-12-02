@@ -340,7 +340,8 @@ function renderGame() {
     dieBg: look.die, diePip: look.pip, mute: !!look.mute, tipBest: tip ? tip.best : -1, faceNode,
     wait: paused ? 'Paused' : g.winner >= 0 ? 'Game over' : (s.kind === 'cpu' ? s.name + ' is playing…' : 'Waiting for ' + s.name + '…'),
     seats: g.seats.map(q => ({ q, name: room.seats[q].name, avatar: room.seats[q].avatar, color: room.seats[q].color, pct: pct(g, q), home: homeCount(g, q), now: g.winner < 0 && q === p })),
-    roll: () => act('roll'), choose: i => act('move', i)
+    roll: () => act('roll'), choose: i => act('move', i),
+    invite: role === 'host' && room.mode === 'online' && roomId ? () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText() + ' ' + shareUrl()), '_blank', 'noopener') : null
   });
 }
 function celebrate(g) {

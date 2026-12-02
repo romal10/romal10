@@ -77,6 +77,7 @@ function create(host, onSquare, opts) {
   const fx = [], rippleGeo = new T.RingGeometry(.25, .34, 40);
   function ripple(sq, color, size) { const m = new T.Mesh(rippleGeo, new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = .03; m.userData = { t: 0, size }; scene.add(m); fx.push(m); }
   function sparks(sq) { for (let k = 0; k < 12; k++) { const m = new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: k % 2 ? 0xffc23d : 0xff5a2d, transparent: true })), a = k / 12 * 6.283; m.position.copy(pos(sq)); m.position.y = .4; m.userData = { t: 0, spark: true, vx: Math.cos(a) * (1.2 + Math.random()), vz: Math.sin(a) * (1.2 + Math.random()), vy: 2.5 + Math.random() * 2 }; scene.add(m); fx.push(m); } }
+  let focusOn = false, focusT = 0;
   let live = new Array(64).fill(null), anims = [], selected = -1, azimuth = 0, elevation = .86, dist = 15, flipped = null;
   function update(v) {
     if (v.flipped !== flipped) { flipped = v.flipped; azimuth = flipped ? Math.PI : 0; }
@@ -102,8 +103,8 @@ function create(host, onSquare, opts) {
 
   const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
-    const fit = Math.max(1, 5.4 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = dist * Math.cos(elevation);
-    camera.position.set(Math.sin(azimuth) * r * fit, Math.sin(elevation) * dist * fit, Math.cos(azimuth) * r * fit); camera.lookAt(0, -.1, 0);
+    const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
+    camera.position.set(Math.sin(azimuth) * r * fit, Math.sin(E) * Dd * fit, Math.cos(azimuth) * r * fit); camera.lookAt(0, -.1, 0);
   }
   let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
@@ -132,9 +133,9 @@ function create(host, onSquare, opts) {
     for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .6); m.scale.setScalar(1 + q * 2.4 * d.size); m.material.opacity = .8 * (1 - q); if (q >= 1) { scene.remove(m); fx.splice(k, 1); } } }
     for (let i = 0; i < 64; i++) { const o = live[i]; if (o && !anims.some(a => a.o === o)) o.position.y += ((i === selected ? .28 : 0) - o.position.y) * Math.min(1, dt * 12); }
     for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
-    place(); renderer.render(scene, camera);
+    focusT += ((focusOn ? 1 : 0) - focusT) * Math.min(1, dt * (calm ? 60 : 2.4)); place(); renderer.render(scene, camera);
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); }, update, resetView() { azimuth = flipped ? Math.PI : 0; elevation = .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, focus(on) { focusOn = !!on; }, resetView() { azimuth = flipped ? Math.PI : 0; elevation = .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
     project(sq) { place(); camera.updateMatrixWorld(); const v = pos(sq).project(camera), q = canvas.getBoundingClientRect(); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height]; } };
 }
 window.Board3D = { create };

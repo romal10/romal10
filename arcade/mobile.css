@@ -112,8 +112,9 @@ body.mfull #game>.panel:first-child>*:not(#board-wrap){display:none!important}
 body.mfull #game>#progress{display:none}
 body.mfull #board-wrap{position:absolute;inset:calc(58px + env(safe-area-inset-top)) 0 calc(88px + env(safe-area-inset-bottom)) 0;margin:0;border-radius:0}
 body.mfull #board-wrap.on{box-shadow:none}
-body.mfull #stage{position:absolute!important;inset:0;touch-action:none}
-body.mfull #stage canvas{margin:0;border-radius:0}
+body.mfull #game #stage{position:absolute!important;inset:0;touch-action:none}
+body.mfull #stage{touch-action:none}
+body.mfull #game #stage canvas{margin:0;border-radius:0}
 body.mfull #tags{display:none}
 body.mfull .flat{position:absolute;inset:0;margin:auto;width:min(100vw,calc(100dvh - 160px));height:auto;max-height:100%}
 body.mfull .fsbtn{display:none}
@@ -159,3 +160,31 @@ body.mfull #fsrow{margin:0}
 /* the 3D canvas never decides the height of its box: it fills whatever room the layout gives it */
 body.mfull #stage[data-fill]{overflow:hidden}
 body.mfull #stage[data-fill] canvas{position:absolute;left:0;top:0}
+
+/* ================= v2: board first, colourful dice, nothing on top of the board ================= */
+.cube .f1{--fc:#ef4444;--pc:#fff}.cube .f2{--fc:#f97316;--pc:#fff}.cube .f3{--fc:#eab308;--pc:#3b2a00}.cube .f4{--fc:#22c55e;--pc:#fff}.cube .f5{--fc:#3b82f6;--pc:#fff}.cube .f6{--fc:#a855f7;--pc:#ffe27a}
+.cube .f{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--fc) 55%,#fff),var(--fc) 50%,color-mix(in srgb,var(--fc) 70%,#000))}
+.cube .f6{background:conic-gradient(from 30deg at 50% 50%,#a855f7,#ec4899,#f59e0b,#ec4899,#a855f7)}
+.cube .f i{background:radial-gradient(circle at 35% 30%,#fff8,var(--pc) 45%,var(--pc));box-shadow:inset 0 3px 5px #0006,0 1px 0 #fff6}
+.dsheet[data-v]{transition:background .5s}.dsheet[data-v="6"]::before{animation-duration:6s;background:repeating-conic-gradient(#ffffff26 0 8deg,#0000 8deg 16deg)}
+.bignum{display:block;font-size:clamp(46px,15vw,84px);font-weight:900;line-height:1;letter-spacing:-2px;color:var(--tc,#fff);text-shadow:0 0 34px var(--tc,#fff),0 5px 0 #0009;animation:bigpop .6s cubic-bezier(.2,1.7,.4,1)}
+@keyframes bigpop{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+.taphint{animation:tapt 1s ease-in-out infinite alternate}@keyframes tapt{to{opacity:.55;transform:scale(1.04)}}
+.mdock .dockcube{width:72px;height:72px;aspect-ratio:auto;perspective:420px;flex:none;cursor:default}.mdock .dockcube .dscene{width:62%}
+.mdock .dockcube.tap{cursor:pointer;animation:wiggle 1s ease-in-out infinite;filter:drop-shadow(0 0 16px #ffd36e)}
+.mchip{position:relative;padding:3px 10px 7px 3px;gap:6px}.mchip .face{width:30px;height:30px;font-size:17px}.mchip b{max-width:26vw;font-size:13px}
+.mchip::after{content:"";position:absolute;left:36px;right:10px;bottom:3px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--p,0%),#ffffff30 0)}
+.wabtn{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:#25d366;color:#06240f;font-weight:800;box-shadow:0 4px 14px #0007}
+#fsrow .wabtn{padding:9px 18px}
+body.mfull #board-wrap{inset:calc(54px + env(safe-area-inset-top)) 0 calc(100px + env(safe-area-inset-bottom)) 0}
+body.mfull .mdock{min-height:96px;gap:6px}
+@media(max-width:860px){
+  .badge3d{display:none!important}
+  .sharebtns>button:first-child{flex:1 1 100%;min-height:54px;background:#25d366;color:#06240f;border:0;font-weight:800;font-size:18px}
+  .nametag{opacity:.7}
+}
+.mhud .wabtn{position:sticky;right:0;margin-left:auto;margin-right:0!important;z-index:2}
+.mchip:not(.now) small{display:none}.mchip:not(.now) b{max-width:12vw}
+body.mfull #chatfab{bottom:calc(112px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:22px;right:max(10px,env(safe-area-inset-right))}
+
+.wafab{position:fixed;z-index:70;right:max(10px,env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;border-radius:50%;border:0;background:#25d366;font-size:22px;box-shadow:0 6px 18px #000a}
