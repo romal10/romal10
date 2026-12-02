@@ -25,7 +25,7 @@ const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
 let mode = 'cpu', role = params.get('room') ? 'guest' : null, hostSide = 0, gameId = rid(8), level = 1;
 let three = null, threeFor = '', note3d = '', use3d = (function () { try { localStorage.removeItem('arcade.view'); } catch (e) {} return true; })();   /* 3D always starts first; the 2D button only lasts for this visit */
-let lostN = 0, retried = false;
+let lostN = 0, retries = 0;
 let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null, friend = null, net = null, announced = '', lastTalk = 0;
 const G = () => games[gid];
 
@@ -36,7 +36,6 @@ function make3d() {
   return lib.create($('stage'), i => click(i), { low: quality() === 'low', onLost() {
     try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
     if (three) three.destroy(); three = null; lostN++;
-    if (lostN > 3) { use3d = false; note3d = 'Your graphics card keeps dropping 3D, so the flat board is on for now. It tries 3D again next time you open the game.'; }
     render();
   } });
 }
@@ -253,7 +252,7 @@ function render() {
   const moved = !!prev; prev = null;
   const has3d = gid === 'chess' || gid === 'four';
   if (three && threeFor !== gid) { three.destroy(); three = null; }
-  if (has3d && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; if (!retried) { retried = true; setTimeout(() => { use3d = true; note3d = ''; render(); }, 800); } } }
+  if (has3d && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; if (retries < 8) { retries++; setTimeout(() => { use3d = true; note3d = ''; render(); }, 2500); } } }
   const show3d = has3d && use3d && !!three;
   $('views').hidden = !has3d; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
   $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;

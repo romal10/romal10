@@ -22,10 +22,10 @@ let lostN = 0, retried = false;
 function lost3d() {                              /* a lost graphics context is rebuilt in low quality, still 3D; flat only if it keeps failing */
   try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
   if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; lostN++;
-  if (lostN > 3) { no3d = true; look.flat = true; note3d = 'Your graphics card keeps dropping 3D, so the flat board is on for now. It tries 3D again next time you open the game.'; }
   render();
 }
-function retry3d() { if (retried) return; retried = true; setTimeout(() => { no3d = false; look.flat = false; note3d = ''; if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; render(); }, 800); }
+let retries = 0;
+function retry3d() { if (retries >= 8) return; retries++; setTimeout(() => { no3d = false; look.flat = false; note3d = ''; if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; render(); }, 2500); }
 let me = load('profile', null) || { name: '', avatar: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[0], pid: rid(14) };
 const look = Object.assign({ flat: false, quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false, hints: false }, load('look', {}));
 look.flat = false;                                /* 3D always starts first; the 2D button only lasts for this visit */
@@ -323,8 +323,9 @@ function renderGame() {
   let fresh = false; if (trend.id !== gameId) { jokers = 3; jokerKey = ''; hintCache = { key: '', best: -1, why: '' }; }
   if (!view) { fresh = true; const hooks = [i => act('move', i), () => act('roll'), () => FX.play('step')];
     if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks, { low: lowGraphics(), onLost: lost3d }); if (!view) { no3d = true; look.flat = true; note3d = 'Your browser could not start 3D. The flat board plays the same.'; retry3d(); } }
+    else if (!look.flat && !no3d) { no3d = true; look.flat = true; note3d = '3D could not load (offline, or blocked by an extension). Tap "3D view" to try again.'; }
     if (!view) view = window.Ludo2D.create($('stage'), ...hooks); }
-  $('viewmode').hidden = !window.THREE; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = !!look.flat; $('note3d').textContent = look.flat ? note3d : '';
+  $('viewmode').hidden = !window.THREE && !look.flat; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = !!look.flat; $('note3d').textContent = look.flat ? note3d : '';
   const jump = fresh || !last || last.id !== gameId;
   if (view) { view.resize(); view.update({ seats: g.seats, pieces: g.pieces, turn: g.winner >= 0 ? -1 : p, can, die: g.last, rollSerial: room.rollSerial, jump, colors: room.seats.map(x => x.color), players: room.seats.map((x, k) => g.seats.includes(k) ? x : null), wood: look.wood, dieBg: look.die, diePip: look.pip, style: look.anim }); }
   const die = $('die'), paused = !!room.paused; die.disabled = paused ? role !== 'host' : !(mine && !g.die); die.classList.toggle('ready', !die.disabled); die.textContent = paused ? '▶ Continue' : g.die ? '🎲 ' + g.die : '🎲 Roll';

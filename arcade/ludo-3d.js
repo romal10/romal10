@@ -7,7 +7,7 @@ const CORNER = [[0,0],[9,0],[9,9],[0,9]], START = [0,10,20,30];
 const cell = (p, i, prog) => prog < 0 ? [CORNER[p][0] + (i % 2), CORNER[p][1] + (i >> 1)] : prog >= 40 ? HOME[p][prog - 40] : TRACK[(START[p] + prog) % 40];
 function create(host, onPawn, onDie, onStep, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
-  let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
+  let renderer; for (const o of [{ antialias: !low, alpha: true }, { antialias: false, alpha: true }, { antialias: false }]) { try { renderer = new T.WebGLRenderer(o); break; } catch (e) { renderer = null; } } if (!renderer) return null;   /* if one setting is refused, try plainer ones before giving up on 3D */
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Ludo board'); host.appendChild(canvas);

@@ -3,7 +3,7 @@
 'use strict';
 function create(host, onSquare, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
-  let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
+  let renderer; for (const o of [{ antialias: !low, alpha: true }, { antialias: false, alpha: true }, { antialias: false }]) { try { renderer = new T.WebGLRenderer(o); break; } catch (e) { renderer = null; } } if (!renderer) return null;   /* if one setting is refused, try plainer ones before giving up on 3D */
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
