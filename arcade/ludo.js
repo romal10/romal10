@@ -18,9 +18,17 @@ const cleanFace = v => ICONS.includes(v) || v === '🤖' ? v : (typeof v === 'st
 
 let no3d = false, note3d = '';
 function lowGraphics() { let lost = false; try { lost = localStorage.getItem('arcade.lost') === '1'; } catch (e) {} return look.quality === 'low' || (look.quality === 'auto' && lost); }
-function lost3d() { try { localStorage.setItem('arcade.lost', '1'); } catch (e) {} if (view && view.destroy) view.destroy(); view = null; no3d = true; look.flat = true; note3d = '3D was paused to protect your graphics card. Tap "3D view" to try again (Low quality is used next time).'; $('stage').textContent = ''; render(); }
+let lostN = 0, retried = false;
+function lost3d() {                              /* a lost graphics context is rebuilt in low quality, still 3D; flat only if it keeps failing */
+  try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
+  if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; lostN++;
+  if (lostN > 3) { no3d = true; look.flat = true; note3d = 'Your graphics card keeps dropping 3D, so the flat board is on for now. It tries 3D again next time you open the game.'; }
+  render();
+}
+function retry3d() { if (retried) return; retried = true; setTimeout(() => { no3d = false; look.flat = false; note3d = ''; if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; render(); }, 800); }
 let me = load('profile', null) || { name: '', avatar: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[0], pid: rid(14) };
-const look = Object.assign({ quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false, hints: false }, load('look', {}));
+const look = Object.assign({ flat: false, quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false, hints: false }, load('look', {}));
+look.flat = false;                                /* 3D always starts first; the 2D button only lasts for this visit */
 const invite = new URLSearchParams(location.hash.slice(1)).get('room');
 let rxdock = null, role = invite ? 'guest' : 'host', mySeat = 0, room, peer = null, hostConn = null, roomId = '', gameId = '', notice = '', timer = 0, view = null, last = null, rollSerial = 0;
 const conns = new Map();                       // seat -> connection (creator only)
@@ -314,7 +322,7 @@ function renderGame() {
   const g = room.game, p = g.turn, s = room.seats[p], mine = myTurn(), can = mine && !L.forfeited(g) ? L.moves(g) : [];
   let fresh = false; if (trend.id !== gameId) { jokers = 3; jokerKey = ''; hintCache = { key: '', best: -1, why: '' }; }
   if (!view) { fresh = true; const hooks = [i => act('move', i), () => act('roll'), () => FX.play('step')];
-    if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks, { low: lowGraphics(), onLost: lost3d }); if (!view) { no3d = true; look.flat = true; note3d = 'Your browser could not start 3D. The flat board plays the same.'; } }
+    if (!look.flat && !no3d && window.Ludo3D) { view = window.Ludo3D.create($('stage'), ...hooks, { low: lowGraphics(), onLost: lost3d }); if (!view) { no3d = true; look.flat = true; note3d = 'Your browser could not start 3D. The flat board plays the same.'; retry3d(); } }
     if (!view) view = window.Ludo2D.create($('stage'), ...hooks); }
   $('viewmode').hidden = !window.THREE; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = !!look.flat; $('note3d').textContent = look.flat ? note3d : '';
   const jump = fresh || !last || last.id !== gameId;
