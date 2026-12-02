@@ -147,7 +147,7 @@ function renderHud() {
   }
   invite.hidden = !c.invite; invite.onclick = c.invite;
   /* bottom: the die lives here, with the pawn choices or the status beside it */
-  const ds = [c.mine, c.die, c.lastStep, c.can.join(), c.turn, c.winner, c.paused, S.phase, c.tipBest, c.pieces[c.turn].join(), c.name, c.mute].join('|');
+  const ds = [c.mine, c.die, c.lastStep, c.can.join(), c.turn, c.winner, c.paused, S.phase, c.tipBest, c.pieces[c.turn].join(), c.name, c.mute, $('viewmode') && $('viewmode').textContent].join('|');
   if (ds === S.dockSig) return; S.dockSig = ds; dock.textContent = '';
   const back = el('button', '', '▤'); back.type = 'button'; back.title = 'Overview: progress, chart, options'; back.setAttribute('aria-label', 'Overview'); back.addEventListener('click', () => setMode('overview'));
   const mid = el('div', 'mid'); mid.style.setProperty('--c', c.color);
@@ -161,10 +161,10 @@ function renderHud() {
     else if (!c.can.length) mid.append(el('b', '', 'No pawn can move'));
     else for (const i of c.can) { const prog = c.pieces[c.turn][i], b = el('button', 'pawnb' + (c.tipBest === i ? ' best' : '')); b.type = 'button'; b.style.setProperty('--c', c.color);
       b.append((c.tipBest === i ? '⭐ ' : '') + 'Pawn ' + (i + 1), el('small', '', prog < 0 ? 'comes out' : prog >= 40 ? 'home row' : (40 - prog) + ' to home')); b.addEventListener('click', () => c.choose(i)); mid.appendChild(b); }
-  } else if (ready) mid.append(el('b', 'taphint', 'Your turn: tap the die'));
+  } else if (ready) mid.append(el('b', 'taphint', 'Tap the die'));
   else mid.append(el('b', '', c.wait));
   const snd = el('button', '', c.mute ? '🔇' : '🔊'); snd.type = 'button'; snd.setAttribute('aria-label', 'Sound'); snd.addEventListener('click', () => $('mute').click());
-  dock.append(back, dock3.stage, mid, snd); dock3.size(); requestAnimationFrame(() => dock3.size());
+  const flatNow = $('viewmode') && $('viewmode').textContent === '3D view'; if (flatNow && !$('viewmode').hidden) { const t3 = el('button', 'try3d', '🧊 3D'); t3.type = 'button'; t3.setAttribute('aria-label', 'Switch to the 3D board'); t3.addEventListener('click', () => $('viewmode').click()); dock.append(back, dock3.stage, mid, t3, snd); } else dock.append(back, dock3.stage, mid, snd); dock3.size(); requestAnimationFrame(() => dock3.size());
 }
 
 /* ---------- entry point called from ludo.js ---------- */
@@ -181,7 +181,14 @@ function update(c) {
     else landOther(c);
   }
   if (c.winner >= 0) { closeSheet(true); chip.classList.remove('show'); }
-  refresh();
+  refresh(); flatPill();
+}
+/* when the flat board is showing, say why and offer a retry, so nobody is left wondering where the 3D table went */
+function flatPill() {
+  const vm = $('viewmode'), flat = !!vm && vm.textContent === '3D view' && !vm.hidden; let p = $('flatpill');
+  if (!flat) { if (p) p.remove(); return; }
+  if (!p) { p = el('button', ''); p.id = 'flatpill'; p.type = 'button'; p.addEventListener('click', () => vm.click()); body.appendChild(p); }
+  p.textContent = '🧊 3D is off. ' + ($('note3d').textContent || 'Tap to switch it on.');
 }
 
 /* ---------- fold the extra buttons away on phones; add the full-screen switch ---------- */
