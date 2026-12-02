@@ -58,3 +58,5 @@ button:active:not(:disabled){transform:scale(.94)}
 .turnbanner{animation:bannerin .5s cubic-bezier(.2,1.5,.4,1)}@keyframes bannerin{from{transform:translateY(-12px);opacity:.3}}
 .ripplefx{position:absolute;border-radius:50%;pointer-events:none;background:#ffffff66;transform:scale(0);animation:rfx .55s ease-out forwards}@keyframes rfx{to{transform:scale(1);opacity:0}}
 button.main{position:relative;overflow:hidden}
+
+.sw{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid #ffffff55;background:radial-gradient(circle at 35% 30%,#fff9,var(--c) 45%,#0007);box-shadow:0 3px 8px #0006;transition:transform .15s}.sw[aria-pressed=true]{border-color:#fff;transform:scale(1.18);box-shadow:0 0 0 3px var(--a1),0 3px 8px #0006}

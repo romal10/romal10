@@ -24,14 +24,16 @@ function create(host, onPawn, onDie, onStep) {
     el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, rx: .6, fill: v.wood, stroke: '#3b1c0e', 'stroke-width': .26 }, svg);
     const wear = el('g', { 'clip-path': 'url(#bclip)' }, svg);
     for (let k = 0; k < 46; k++) { const y = -.1 + k * .25 + rnd() * .1, a1 = (rnd() - .5) * .5, a2 = (rnd() - .5) * .5;            /* wood grain */
-      el('path', { d: 'M-.1 ' + y.toFixed(2) + ' C3 ' + (y + a1).toFixed(2) + ' 7 ' + (y + a2).toFixed(2) + ' 11.1 ' + (y + (a1 - a2) * .5).toFixed(2), fill: 'none', stroke: '#4a2312', 'stroke-width': .02 + rnd() * .05, opacity: .08 + rnd() * .12 }, wear); }
+      el('path', { d: 'M-.1 ' + y.toFixed(2) + ' C3 ' + (y + a1).toFixed(2) + ' 7 ' + (y + a2).toFixed(2) + ' 11.1 ' + (y + (a1 - a2) * .5).toFixed(2), fill: 'none', stroke: '#4a2312', 'stroke-width': .03 + rnd() * .07, opacity: .16 + rnd() * .22 }, wear); }
     for (let k = 0; k < 3; k++) { const cx = rnd() * 11, cy = rnd() * 11; for (let r = 1; r <= 3; r++) el('ellipse', { cx, cy, rx: .12 * r + .05, ry: .08 * r + .03, fill: 'none', stroke: '#3b1c0e', 'stroke-width': .025, opacity: .22 }, wear); }   /* knots */
-    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: '#6b3a1a', opacity: .1 }, wear);
+    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: '#8a4b1c', opacity: .3 }, wear);                                   /* warm oak tone */
+    [[-.1, '#a8642a'], [2.7, '#7a4219'], [5.5, '#98561f'], [8.3, '#7d451a']].forEach(([x, c], k, all) => { el('rect', { x, y: -.1, width: (all[k + 1] ? all[k + 1][0] : 11.1) - x, height: 11.2, fill: c, opacity: .16 }, wear); if (k) { el('rect', { x: x - .02, y: -.1, width: .05, height: 11.2, fill: '#2a120a', opacity: .55 }, wear); el('rect', { x: x + .03, y: -.1, width: .03, height: 11.2, fill: '#ffe2b0', opacity: .3 }, wear); } });   /* planks and their seams */
     for (let k = 0; k < 4; k++) el('ellipse', { cx: rnd() * 11, cy: rnd() * 11, rx: .7 + rnd() * 1.4, ry: .5 + rnd(), fill: '#3b1c0e', opacity: .07 }, wear);  /* old stains */
     for (let k = 0; k < 55; k++) { const x = rnd() * 11, y = rnd() * 11, len = .25 + rnd() * 1.2, an = rnd() * Math.PI, light = rnd() > .45;   /* scratches */
       const x2 = x + Math.cos(an) * len, y2 = y + Math.sin(an) * len, mx = (x + x2) / 2 + (rnd() - .5) * .25, my = (y + y2) / 2 + (rnd() - .5) * .25;
       el('path', { d: 'M' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Q' + mx.toFixed(2) + ' ' + my.toFixed(2) + ' ' + x2.toFixed(2) + ' ' + y2.toFixed(2), fill: 'none', stroke: light ? '#fff0d0' : '#2a120a', 'stroke-width': .012 + rnd() * .02, 'stroke-linecap': 'round', opacity: light ? .25 + rnd() * .3 : .2 + rnd() * .25 }, wear); }
-    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: 'url(#age)' }, wear);                                                     /* darker, worn edges */
+    el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: 'url(#age)' }, wear);
+    grad('varnish', [['0%', '#ffffff40'], ['40%', '#ffffff00'], ['62%', '#ffffff1c'], ['100%', '#0000']], { x1: 0, y1: 0, x2: 1, y2: 1 }, 'linearGradient'); el('rect', { x: -.1, y: -.1, width: 11.2, height: 11.2, fill: 'url(#varnish)' }, wear);   /* old varnish glare */                                                     /* darker, worn edges */
     el('rect', { x: .05, y: .05, width: 10.9, height: 10.9, rx: .5, fill: 'none', stroke: '#ffffff35', 'stroke-width': .05 }, svg); el('rect', { x: -.02, y: -.02, width: 11.04, height: 11.04, rx: .55, fill: 'none', stroke: '#2a120a99', 'stroke-width': .05 }, svg);
     CORNER.forEach((c, p) => { el('rect', { x: c[0] - .1, y: c[1] - .1, width: 2.2, height: 2.2, rx: .35, fill: v.colors[p], opacity: .3 }, svg); el('rect', { x: c[0] - .1, y: c[1] - .1, width: 2.2, height: 2.2, rx: .35, fill: 'none', stroke: '#2a120a', 'stroke-width': .04, opacity: .55 }, svg); });
     [[.15, .15], [10.85, .15], [.15, 10.85], [10.85, 10.85]].forEach(([x, y]) => { el('circle', { cx: x, cy: y + .03, r: .12, fill: '#0006' }, svg); el('circle', { cx: x, cy: y, r: .11, fill: 'url(#brass)', stroke: '#4a2f08', 'stroke-width': .02 }, svg); });
@@ -43,19 +45,21 @@ function create(host, onPawn, onDie, onStep) {
     CORNER.forEach((c, p) => { for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], v.colors[p]); });
     die = el('g', { class: 'flatdie' }, svg); die.addEventListener('click', onDie);
     pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => { const g = el('g', { class: 'pawn' }, svg);
-      el('ellipse', { class: 'halo', cx: 0, cy: .16, rx: .52, ry: .24, fill: 'none', stroke: '#fff', 'stroke-width': .1 }, g); const b = el('g', { class: 'pbody' }, g), f = 'url(#pg' + p + ')', col = v.colors[p];
-      /* the same turned shape as the 3D pawn: flared foot, tapering waist, neck, collar and a round head */
+      el('ellipse', { class: 'halo', cx: 0, cy: .16, rx: .56, ry: .26, fill: 'none', stroke: '#fff', 'stroke-width': .1 }, g);
+      el('ellipse', { class: 'pshadow', cx: .07, cy: .17, rx: .52, ry: .19, fill: 'url(#psh)' }, g);                                          /* stays on the board while the pawn hops */
+      const b = el('g', { class: 'pbody' }, g), t = el('g', { transform: 'translate(0 .14) scale(1.2)' }, b), f = 'url(#pg' + p + ')', col = v.colors[p];
+      /* the same turned shape as the 3D pawn: flared foot, tapering waist, neck, collar and a round head, in glossy plastic */
       const K = .92, P = [[.33, 0], [.34, .07], [.24, .13], [.13, .42], [.10, .50], [.17, .55], [0, .57]], mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], fx = n => n.toFixed(3);
       const prof = (sign) => P.map(pt => [sign * pt[0], -pt[1] * K]), pr = prof(1), pl = prof(-1).reverse(), curve = pts => { let d = ''; for (let k = 1; k < pts.length - 1; k++) { const m = mid(pts[k], pts[k + 1]); d += ' Q' + fx(pts[k][0]) + ' ' + fx(pts[k][1]) + ' ' + fx(m[0]) + ' ' + fx(m[1]); } return d + ' L' + fx(pts[pts.length - 1][0]) + ' ' + fx(pts[pts.length - 1][1]); };
       const bodyD = 'M' + fx(pr[0][0]) + ' ' + fx(pr[0][1]) + curve(pr) + ' L' + fx(pl[0][0]) + ' ' + fx(pl[0][1]) + curve(pl) + ' Z', hy = -.68 * K;
-      el('ellipse', { cx: .06, cy: .03, rx: .46, ry: .17, fill: 'url(#psh)' }, b);
-      el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: col }, b); el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: 'url(#cyl)' }, b);
-      el('path', { d: bodyD, fill: col, stroke: '#0000004d', 'stroke-width': .02 }, b); el('path', { d: bodyD, fill: 'url(#cyl)' }, b);
-      el('ellipse', { cx: 0, cy: -.55 * K, rx: .17, ry: .055, fill: '#ffffff40' }, b);                                                      /* collar top */
-      el('ellipse', { cx: -.1, cy: -.26 * K, rx: .022, ry: .12, fill: '#fff', opacity: .55 }, b);                                           /* shine along the waist */
-      el('ellipse', { cx: 0, cy: hy + .15, rx: .15, ry: .045, fill: '#00000050' }, b);                                                      /* head casts a little shade on the collar */
-      el('circle', { cx: 0, cy: hy, r: .19, fill: f, stroke: '#00000055', 'stroke-width': .02 }, b);
-      el('ellipse', { cx: -.07, cy: hy - .075, rx: .06, ry: .045, fill: '#fff', opacity: .85 }, b); el('circle', { cx: -.09, cy: hy - .09, r: .02, fill: '#fff' }, b);
+      el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: col }, t); el('ellipse', { cx: 0, cy: -.02, rx: .345, ry: .13, fill: 'url(#cyl)' }, t);
+      el('path', { d: bodyD, fill: col, stroke: '#0000004d', 'stroke-width': .02 }, t); el('path', { d: bodyD, fill: 'url(#cyl)' }, t);
+      el('ellipse', { cx: 0, cy: -.55 * K, rx: .17, ry: .055, fill: '#ffffff50' }, t);
+      el('ellipse', { cx: -.1, cy: -.27 * K, rx: .026, ry: .14, fill: '#fff', opacity: .7 }, t); el('ellipse', { cx: .1, cy: -.2 * K, rx: .012, ry: .07, fill: '#fff', opacity: .25 }, t);   /* two plastic reflections */
+      el('ellipse', { cx: 0, cy: hy + .15, rx: .15, ry: .045, fill: '#00000055' }, t);
+      el('circle', { cx: 0, cy: hy, r: .19, fill: f, stroke: '#00000060', 'stroke-width': .02 }, t);
+      el('ellipse', { cx: .07, cy: hy + .08, rx: .08, ry: .05, fill: '#fff', opacity: .16 }, t);                                                  /* light bouncing back from the board */
+      el('ellipse', { cx: -.07, cy: hy - .08, rx: .075, ry: .05, fill: '#fff', opacity: .92 }, t); el('circle', { cx: -.095, cy: hy - .095, r: .022, fill: '#fff' }, t);
       g.addEventListener('click', () => { if (p === turn && can.includes(i)) onPawn(i); }); return g; }));
   }
   const put = (g, p, i, n) => { const xy = cell(p, i, n); g.style.transform = 'translate(' + (xy[0] + .5) + 'px,' + (xy[1] + .72) + 'px)'; };
@@ -63,9 +67,10 @@ function create(host, onPawn, onDie, onStep) {
   function walk(g, p, i, to, jump) {
     const id = p + '.' + i, from = prog[id];
     if (from === to) return; prog[id] = to; clearTimeout(timers[id]);
+    if (to < 0 && from !== undefined && from >= 0 && !jump) { g.classList.add('sent'); setTimeout(() => g.classList.remove('sent'), 700); }
     if (from === undefined || jump || to < 0 || to < from || matchMedia('(prefers-reduced-motion: reduce)').matches) { g.style.transitionDuration = ''; put(g, p, i, to); return; }
     let at = from; g.style.transitionDuration = '.16s';
-    (function hop() { at++; put(g, p, i, at); g.classList.add('hop'); setTimeout(() => g.classList.remove('hop'), 160); if (onStep) onStep(); landed(p, i, at);
+    (function hop() { at++; put(g, p, i, at); g.classList.add('hop'); setTimeout(() => g.classList.remove('hop'), 185); if (onStep) onStep(); landed(p, i, at);
       if (at < to) timers[id] = setTimeout(hop, 190); else setTimeout(() => { g.style.transitionDuration = ''; }, 200); })();
   }
   function landed(p, i, n) { const xy = cell(p, i, n), r = el('circle', { class: 'ripple', cx: xy[0] + .5, cy: xy[1] + .5, r: .3, fill: 'none', stroke: '#fff', 'stroke-width': .06 }, svg); svg.insertBefore(r, svg.firstChild.nextSibling); setTimeout(() => r.remove(), 600); }
