@@ -66,7 +66,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   /* name badges are ordinary HTML laid over the canvas: nothing extra for the graphics card */
   host.style.position = 'relative';
   const badgeAt = [[-3.25, -2.55], [3.25, -2.55], [3.25, 2.75], [-3.25, 2.75]];
-  const badges = [0,1,2,3].map(() => { const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:0;top:0;display:none;align-items:center;gap:6px;padding:3px 12px 3px 4px;border-radius:99px;font:700 14px -apple-system,sans-serif;color:#fff;border:3px solid;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 4px 12px #0008;max-width:160px'; host.appendChild(b); return b; });
+  const badges = [0,1,2,3].map(() => { const b = document.createElement('div'); b.className = 'badge3d'; b.style.cssText = 'position:absolute;left:0;top:0;display:none;align-items:center;gap:6px;padding:3px 12px 3px 4px;border-radius:99px;font:700 14px -apple-system,sans-serif;color:#fff;border:3px solid;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 4px 12px #0008;max-width:160px'; host.appendChild(b); return b; });
   function badge(p, who, color, active) {
     const b = badges[p]; if (!who) { b.style.display = 'none'; return; } b.style.display = 'flex';
     const key = who.name + '|' + who.avatar.length + '|' + color + '|' + active; if (b.dataset.key === key) return; b.dataset.key = key;
@@ -82,7 +82,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   const fx = [], v0colors = ['#e5482d', '#3d8bfd', '#2fae62', '#f2b21b'], rippleGeo = new T.RingGeometry(.3, .4, 40);
   function ripple(at3, color, size) { const m = new T.Mesh(rippleGeo, new T.MeshBasicMaterial({ color: new T.Color(color), transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(at3.x, .03, at3.z); m.userData = { t: 0, size }; scene.add(m); fx.push(m); }
   function burst(at3, color) { for (let k = 0; k < 10; k++) { const m = new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(color), transparent: true })); const a = k / 10 * 6.283; m.position.set(at3.x, .4, at3.z); m.userData = { t: 0, spark: true, vx: Math.cos(a) * (1.5 + Math.random()), vz: Math.sin(a) * (1.5 + Math.random()), vy: 3 + Math.random() * 2 }; scene.add(m); fx.push(m); } ripple(at3, color, 2.4); }
-  let look = '', azimuth = 0, elevation = 1.0, dist = 18.5, style = 'hop', seen = 0;
+  let fillMode = false, look = '', azimuth = 0, elevation = 1.0, dist = 18.5, style = 'hop', seen = 0;
   function update(v) {
     v.colors.forEach((c, k) => { v0colors[k] = c; }); const key = v.colors.join() + v.wood + v.dieBg + v.diePip;
     if (key !== look) { look = key; paintBoard(v.colors, v.wood); dieColors(v.dieBg, v.diePip); pawns.forEach((a, p) => a.forEach(g => g.userData.material.color.set(v.colors[p]).convertSRGBToLinear())); }
@@ -102,7 +102,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     }
     if (v.rollSerial !== seen) { if (v.die && !v.jump) throwDie(v.die); else if (v.die) die.quaternion.setFromUnitVectors(new T.Vector3(...NORMAL[v.die]), new T.Vector3(0, 1, 0)); seen = v.rollSerial; }
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .86, innerHeight * .82)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const f = !!host.dataset.fill; if (f !== fillMode) { fillMode = f; azimuth = 0; elevation = f && w < innerHeight ? 1.2 : 1.0; dist = f && w < innerHeight ? 17 : 18.5; } const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .86, innerHeight * .82)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
   const ray = new T.Raycaster(), points = new Map(); let moved = 0, pinch = 0;
   canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} points.set(e.pointerId, [e.clientX, e.clientY]); if (points.size === 1) moved = 0; pinch = 0; });
@@ -124,9 +124,9 @@ function create(host, onPawn, onDie, onStep, opts) {
     for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .7); m.scale.setScalar(1 + q * 2.2 * d.size); m.material.opacity = .85 * (1 - q); if (q >= 1) { scene.remove(m); m.material.dispose(); fx.splice(k, 1); } } }
     for (const g of pawns.flat()) { const u = g.userData; if (u.squash > 0 && !calm) { u.squash = Math.max(0, u.squash - dt * 5); const q = Math.sin(u.squash * Math.PI) * .18; g.scale.set(1 + q, 1 - q, 1 + q); } else g.scale.set(1, 1, 1); }
     if (spin) { spin.t = Math.min(1, spin.t + dt * (calm ? 100 : 1.35)); const k = 1 - Math.pow(1 - spin.t, 3); die.quaternion.setFromAxisAngle(spin.axis, (1 - k) * Math.PI * 7).multiply(spin.end); die.position.y = .55 + Math.abs(Math.sin(spin.t * Math.PI * 2.5)) * (1 - spin.t) * 3.2; if (spin.t >= 1) spin = null; }
-    const fit = Math.max(1, 6.9 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 18.5), D = dist * fit, r = D * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
+    const fit = Math.max(1, (fillMode ? 6.6 : 6.9) / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 18.5), D = dist * fit, r = D * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); badges.forEach(b => b.remove()); }, update, resize, resetView() { azimuth = 0; elevation = 1.0; dist = 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); badges.forEach(b => b.remove()); }, update, resize, resetView() { azimuth = 0; elevation = fillMode && host.clientWidth < innerHeight ? 1.2 : 1.0; dist = fillMode && host.clientWidth < innerHeight ? 17 : 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
 }
 window.Ludo3D = { create };
 })();

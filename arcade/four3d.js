@@ -105,7 +105,7 @@ function create(host, onSquare, opts) {
     camera.position.set(Math.sin(azimuth) * r, 3.6 + Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, 3.75, 0);
     renderer.render(scene, camera);
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); }, update, resize, resetView() { azimuth = 0; elevation = .3; dist = 14.2; }, topView() { azimuth = 0; elevation = 1.15; dist = 14; } };
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, resize, resetView() { azimuth = 0; elevation = .3; dist = 14.2; }, topView() { azimuth = 0; elevation = 1.15; dist = 14; } };
 }
 window.Four3D = { create };
 })();

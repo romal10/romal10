@@ -66,7 +66,11 @@ function seat() {
 const count = s => s.b.filter(x => x !== '.' && x !== -1).length;
 function sounds(before, move, after) {
   FX.unlock();
-  if (gid === 'chess') FX.play(move.castle ? 'castle' : count(after) < count(before) ? 'capture' : 'move'); else FX.play('move');
+  if (gid === 'chess') {
+    const mover = (before.b[move.from] || 'p').toLowerCase(), took = count(after) < count(before);
+    FX.play(mover); if (move.castle) setTimeout(() => FX.play('r'), 180); if (took) setTimeout(() => FX.play('crunch'), mover === 'n' ? 330 : 90);
+    FX.buzz(took ? [18, 30, 28] : 12);
+  } else { FX.play('move'); FX.buzz(10); }
   if (gid === 'chess' && G().check(after) && !G().status(after)) setTimeout(() => FX.play('check'), 140);
 }
 function commit(move) {                       // host or offline only
@@ -251,7 +255,7 @@ function render() {
   $('views').hidden = !has3d; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
   $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
   if (show3d && gid === 'four') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, last: last ? last.to : -1, win: end && end.line ? end.line : null, hint: tm && !end ? tm.to % 7 : -1, jump: !moved }); }
-  else if (show3d) { three.resize(); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
+  else if (show3d) { three.resize(); if (three.focus) three.focus(!!window.Mobile && window.Mobile.mobile() && who === 'me' && !end); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
   const name = NAMES[gid]; let text;
   if (notice) text = notice;
   else if (end) text = end.winner < 0 ? 'Draw: ' + end.why : ps[end.winner].name + ' wins (' + end.why + ')';
@@ -452,9 +456,15 @@ if (role === 'guest') { mode = 'online'; chips(); render(); join(params.get('roo
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
   const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board';
-  b.addEventListener('click', () => window.Mobile.setFull(!window.Mobile.full())); window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; });
+  b.addEventListener('click', () => { const on = !window.Mobile.full(); window.Mobile.setFull(on); try { localStorage.setItem('arcade.mview', on ? 'board' : 'overview'); } catch (e) {} });
+  const wa = document.createElement('button'); wa.type = 'button'; wa.id = 'wabtn'; wa.className = 'wabtn'; wa.textContent = '📲 Invite on WhatsApp'; wa.hidden = true;
+  wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent('Join me for a game on Sunset Arcade: ' + u), '_blank', 'noopener'); });
+  const sync = () => { wa.hidden = $('share').hidden || !$('link').value; }; new MutationObserver(sync).observe($('share'), { attributes: true, attributeFilter: ['hidden'] }); $('link').addEventListener('input', sync); setInterval(sync, 1500);
+ window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; }); if (window.Mobile.full()) b.textContent = '⤡ Back to overview';
+  let pref = ''; try { pref = localStorage.getItem('arcade.mview') || ''; } catch (e) {}
+  if (window.Mobile.mobile() && pref !== 'overview') window.Mobile.setFull(true);
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false); });
   window.addEventListener('resize', () => { if (three) three.resize(); });
-  row.appendChild(b); sec.prepend(row);
+  row.append(b, wa); sec.prepend(row);
 })();
 })();

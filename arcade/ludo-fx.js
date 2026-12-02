@@ -4,6 +4,19 @@
 let ctx = null, muted = false;
 function audio() { if (muted) return null; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { return null; } return ctx; }
 function tone(freq, at, len, type, vol, slide) { const a = audio(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .02); }
+/* a short burst of filtered noise: wood knocks, hooves, stone thuds */
+function noise(at, len, vol, freq, q) { const a = audio(); if (!a) return; const n = Math.max(1, Math.floor(a.sampleRate * len)), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at; src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq || 1200; f.Q.value = q || 1.2; g.gain.value = vol || .2; src.connect(f).connect(g).connect(a.destination); src.start(t); }
+/* every kind of piece has its own voice when it moves */
+const PIECE = {
+  p: () => { noise(0, .05, .35, 1900, 1.5); tone(240, 0, .07, 'triangle', .16, 130); },                                   // a light wooden tap
+  n: () => { for (const t of [0, .1, .2, .3]) { noise(t, .045, .4, t % .2 ? 900 : 1300, 2.5); tone(t % .2 ? 150 : 190, t, .06, 'triangle', .12, 90); }          // clip-clop
+            tone(620, .38, .22, 'sawtooth', .035, 1250); tone(1250, .5, .2, 'sawtooth', .03, 700); },                      // and a little whinny
+  b: () => { tone(880, 0, .5, 'sine', .11, 860); tone(1320, 0, .42, 'sine', .06, 1300); tone(1760, .04, .3, 'sine', .035); noise(0, .03, .1, 4000, 3); },   // a glassy chime
+  r: () => { tone(95, 0, .3, 'sine', .32, 42); tone(62, 0, .38, 'sine', .25, 38); noise(0, .1, .35, 450, .8); noise(.07, .14, .15, 250, .7); },             // a heavy stone thud
+  q: () => { [523, 659, 784, 1047, 1319].forEach((f, k) => { tone(f, k * .055, .32, 'triangle', .085); tone(f * 2, k * .055, .2, 'sine', .025); }); noise(0, .04, .15, 2500, 1); },    // a royal sparkle
+  k: () => { tone(196, 0, .32, 'sawtooth', .07, 190); tone(98, 0, .34, 'sine', .16); tone(262, .2, .5, 'sawtooth', .07, 258); tone(131, .2, .52, 'sine', .16); noise(0, .06, .2, 600, 1); }  // two low, solemn notes
+};
 const SOUNDS = {
   dice: () => { for (let k = 0; k < 9; k++) tone(180 + Math.random() * 520, k * k * .0075, .05, 'square', .05); },
   step: () => tone(520, 0, .07, 'triangle', .08, 300),
@@ -16,6 +29,8 @@ const SOUNDS = {
   capture: () => { tone(160, 0, .14, 'sawtooth', .13, 70); tone(420, .02, .08, 'square', .05, 200); tone(95, .05, .2, 'sine', .15); },
   check: () => { tone(880, 0, .1, 'square', .08); tone(660, .11, .16, 'square', .08); },
   castle: () => { tone(200, 0, .08, 'triangle', .15, 120); tone(260, .12, .08, 'triangle', .15, 150); },
+  p: PIECE.p, n: PIECE.n, b: PIECE.b, r: PIECE.r, q: PIECE.q, k: PIECE.k,
+  crunch: () => { noise(0, .16, .5, 700, .8); noise(.05, .12, .3, 2200, 1.5); tone(130, 0, .18, 'sawtooth', .1, 50); },
   start: () => [392, 523, 659].forEach((f, k) => tone(f, k * .09, .14, 'triangle', .1)),
   lose: () => [392, 349, 311, 262].forEach((f, k) => tone(f, k * .2, .28, 'sine', .12)),
   win: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, k) => { tone(f, k * .16, k === 7 ? .8 : .15, 'triangle', .16); tone(f / 2, k * .16, .15, 'sine', .08); })

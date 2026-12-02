@@ -6,10 +6,12 @@ const M0 = window.Mobile, FX = window.LudoFX, $ = id => document.getElementById(
 if (!M0) return;
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const BASE = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] };      // cube angles that bring a face to the front
+const VAL = { 1: '#ef4444', 2: '#f97316', 3: '#eab308', 4: '#22c55e', 5: '#3b82f6', 6: '#a855f7' };      // every number has its own colour
+const NAMEOF = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'SIX!' };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const S = { mode: 'overview', force: '', gameId: '', serial: -1, phase: 'closed', busyUntil: 0, dismissed: '', timers: [], ctx: null, dockSig: '', hudSig: '', hold: 0, lastDie: 0, otherTimer: 0, wasMine: false, pieces: '' };
-try { S.mode = localStorage.getItem('ludo.mview') === 'board' ? 'board' : 'overview'; } catch (e) {}
+try { S.mode = localStorage.getItem('ludo.mview') === 'overview' ? 'overview' : 'board'; } catch (e) {}
 
 /* ---------- a CSS-3D die: used on the dice screen and, smaller, for other players' rolls ---------- */
 function makeCube(extraClass) {
@@ -46,15 +48,16 @@ go.type = peek.type = 'button'; sheet.append(peek, who, big.stage, msg, go, mini
 const chip = el('div', 'mdie'), small = makeCube(), chipText = el('span'); chip.append(small.stage, chipText); body.appendChild(chip); small.scene.classList.remove('idle');
 
 /* the full-screen HUD (players on top, actions at the bottom) */
-const hud = el('div', 'mhud'), dock = el('div', 'mdock'); hud.setAttribute('aria-label', 'Players'); body.append(hud, dock);
+const hud = el('div', 'mhud'), dock = el('div', 'mdock'), dock3 = makeCube('dockcube'); dock3.scene.classList.remove('idle'); dock3.show(6); hud.setAttribute('aria-label', 'Players'); body.append(hud, dock);
 
+const invite = el('button', 'wafab', '📲'); invite.type = 'button'; invite.hidden = true; invite.title = 'Invite a friend on WhatsApp'; invite.setAttribute('aria-label', 'Invite a friend on WhatsApp'); body.appendChild(invite);
 const later = (fn, ms) => { const t = setTimeout(fn, ms); S.timers.push(t); return t; };
 const clearTimers = () => { S.timers.forEach(clearTimeout); S.timers = []; };
 const mobile = () => M0.mobile();
 const key = c => c.gameId + ':' + c.turn + ':' + c.pieces.map(a => a.join(',')).join('|');
 
 function openSheet(c) {
-  sheet.hidden = false; sheet.classList.remove('out', 'six'); S.phase = 'ready'; clearTimers();
+  sheet.hidden = false; sheet.classList.remove('out', 'six'); delete sheet.dataset.v; S.phase = 'ready'; clearTimers();
   sheet.style.setProperty('--tc', c.color); colours(sheet, c); big.size(); big.show(5); big.idle(true);
   { const node = c.faceNode(c.avatar); who.querySelector('.face').replaceWith(node); node.style.borderColor = c.color; }
   readyText(c);
@@ -86,11 +89,12 @@ peek.addEventListener('click', () => { if (S.ctx) S.dismissed = key(S.ctx); clos
 /* a roll has landed for the person holding the phone */
 function landMine(c) {
   clearTimers(); S.phase = 'landed'; big.size(); big.idle(false); big.tumble(c.die, 1150); go.hidden = true; peek.hidden = true;
+  dock3.tumble(c.die, 900); later(() => { sheet.style.setProperty('--tc', VAL[c.die]); sheet.dataset.v = c.die; }, 700);
   const six = c.die === 6, can = c.can.length > 0, t = 1180;
   msg.textContent = 'Rolling…'; whoSub.textContent = '';
   S.busyUntil = Date.now() + t + (six ? 2000 : can ? 850 : 1500);
   later(() => {
-    msg.textContent = ''; msg.append(el('span', '', c.forfeited ? 'Third six: turn lost' : '🎲 ' + c.die), Object.assign(el('small'), { textContent: c.forfeited ? 'Sorry, that is the rule at this table.' : !can ? 'No pawn can move.' : six ? 'A six! ' + (c.again ? 'You roll again after your move.' : '') : 'Pick a glowing pawn on the board.' }));
+    msg.textContent = ''; msg.append(el('span', 'bignum', c.forfeited ? 'Third six: turn lost' : NAMEOF[c.die]), Object.assign(el('small'), { textContent: c.forfeited ? 'Sorry, that is the rule at this table.' : !can ? 'No pawn can move.' : six ? 'A six! ' + (c.again ? 'You roll again after your move.' : '') : 'Pick a glowing pawn on the board.' }));
     if (six && !c.forfeited) celebrate(sheet, c.color, true);
   }, t);
   later(refresh, S.busyUntil - Date.now() + 30);
@@ -105,6 +109,7 @@ function celebrate(host, color, big) {
 
 /* a roll by someone else, or one made without the dice screen */
 function landOther(c) {
+  dock3.size(); dock3.tumble(c.die, 800); if (viewNow() === 'board') { if (c.die === 6 && !c.forfeited) { const t = el('div', 'sixtoast', '🎉 SIX for ' + (c.mine ? 'you' : c.name) + '!'); body.appendChild(t); setTimeout(() => t.remove(), 1900); FX.play('six'); FX.burst(innerWidth / 2, innerHeight * .3, [c.color, '#ffd36e', '#fff', '#a855f7'], 70); } return; }
   colours(chip, c); chip.style.setProperty('--tc', c.color); chip.classList.add('show'); small.size(); small.tumble(c.die, 800);
   chipText.textContent = (c.mine ? 'You' : c.name) + ' rolled ' + c.die;
   clearTimeout(S.otherTimer); S.otherTimer = setTimeout(() => chip.classList.remove('show'), c.die === 6 ? 3200 : 2300);
@@ -133,27 +138,33 @@ function refresh() {
 
 /* ---------- HUD and dock for the full-screen board ---------- */
 function renderHud() {
-  const c = S.ctx; if (!c || !mobile() || viewNow() !== 'board') { hud.textContent = ''; dock.textContent = ''; S.hudSig = S.dockSig = ''; return; }
-  const hs = c.seats.map(q => [q.q, q.pct, q.home, q.now, q.name].join()).join('|') + c.die + c.turn;
+  const c = S.ctx; if (!c || !mobile() || viewNow() !== 'board') { hud.textContent = ''; dock.textContent = ''; S.hudSig = S.dockSig = ''; invite.hidden = true; return; }
+  /* top: one slim row, avatars and progress only (names only for whoever is playing), so nothing covers the board */
+  const hs = c.seats.map(q => [q.q, q.pct, q.home, q.now, q.name].join()).join('|') + c.die + c.turn + !!c.invite;
   if (hs !== S.hudSig) { S.hudSig = hs; hud.textContent = '';
-    for (const q of c.seats) { const e = el('div', 'mchip' + (q.now ? ' now' : '')), t = el('div'); e.style.setProperty('--c', q.color);
-      t.append(el('b', '', q.name), el('small', '', q.now ? (c.die ? '🎲 rolled ' + c.die : '🎲 rolling') : q.pct + '% · ' + q.home + ' home')); e.append(c.faceNode(q.avatar), t); hud.appendChild(e); if (q.now) requestAnimationFrame(() => { try { e.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (x) {} }); } }
-  const ds = [c.mine, c.die, c.can.join(), c.turn, c.winner, c.paused, S.phase, c.tipBest, c.pieces[c.turn].join(), c.name].join('|');
+    for (const q of c.seats) { const e = el('div', 'mchip' + (q.now ? ' now' : '')), t = el('div'); e.style.setProperty('--c', q.color); e.style.setProperty('--p', q.pct + '%');
+      t.append(el('b', '', q.now ? q.name : q.pct + '%'), el('small', '', q.now ? (c.die ? '🎲 rolled ' + c.die : '🎲 rolling…') : q.home + '/4 home')); e.append(c.faceNode(q.avatar), t); e.title = q.name + ' · ' + q.pct + '%'; hud.appendChild(e); if (q.now) requestAnimationFrame(() => { try { e.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (x) {} }); }
+  }
+  invite.hidden = !c.invite; invite.onclick = c.invite;
+  /* bottom: the die lives here, with the pawn choices or the status beside it */
+  const ds = [c.mine, c.die, c.lastStep, c.can.join(), c.turn, c.winner, c.paused, S.phase, c.tipBest, c.pieces[c.turn].join(), c.name, c.mute].join('|');
   if (ds === S.dockSig) return; S.dockSig = ds; dock.textContent = '';
-  const back = el('button', '', '▤'); back.type = 'button'; back.title = 'Back to overview'; back.setAttribute('aria-label', 'Back to overview'); back.addEventListener('click', () => setMode('overview'));
-  const mid = el('div', 'mid'); mid.style.setProperty('--c', c.color); colours(dock, c);
+  const back = el('button', '', '▤'); back.type = 'button'; back.title = 'Overview: progress, chart, options'; back.setAttribute('aria-label', 'Overview'); back.addEventListener('click', () => setMode('overview'));
+  const mid = el('div', 'mid'); mid.style.setProperty('--c', c.color);
+  if (!dock3.cube.getAnimations().length && c.lastStep) dock3.show(c.lastStep);
+  const ready = c.mine && !c.die && c.winner < 0 && !c.paused;
+  dock3.stage.classList.toggle('tap', ready); dock3.stage.onclick = ready ? () => { S.dismissed = ''; S.hold = 0; refresh(); } : null; dock3.stage.setAttribute('role', 'button'); dock3.stage.setAttribute('aria-label', ready ? 'Roll the die' : 'Last roll');
   if (c.winner >= 0) mid.append(el('b', '', '🏆 ' + c.seats.find(q => q.q === c.winner).name + ' wins!'));
   else if (c.paused) mid.append(el('b', '', 'Paused'));
   else if (c.mine && c.die) {
-    const f = el('span', 'miniface', String(c.die)); mid.appendChild(f);
     if (c.forfeited) mid.append(el('b', '', 'Third six: turn lost'));
     else if (!c.can.length) mid.append(el('b', '', 'No pawn can move'));
     else for (const i of c.can) { const prog = c.pieces[c.turn][i], b = el('button', 'pawnb' + (c.tipBest === i ? ' best' : '')); b.type = 'button'; b.style.setProperty('--c', c.color);
       b.append((c.tipBest === i ? '⭐ ' : '') + 'Pawn ' + (i + 1), el('small', '', prog < 0 ? 'comes out' : prog >= 40 ? 'home row' : (40 - prog) + ' to home')); b.addEventListener('click', () => c.choose(i)); mid.appendChild(b); }
-  } else if (c.mine && !c.die) { const b = el('button', 'main bigroll', '🎲 Roll'); b.type = 'button'; b.addEventListener('click', () => { S.dismissed = ''; S.hold = 0; refresh(); }); mid.appendChild(b); }
-  else { if (c.die) mid.appendChild(el('span', 'miniface', String(c.die))); mid.append(el('b', '', c.wait)); }
+  } else if (ready) mid.append(el('b', 'taphint', 'Your turn: tap the die'));
+  else mid.append(el('b', '', c.wait));
   const snd = el('button', '', c.mute ? '🔇' : '🔊'); snd.type = 'button'; snd.setAttribute('aria-label', 'Sound'); snd.addEventListener('click', () => $('mute').click());
-  dock.append(back, mid, snd);
+  dock.append(back, dock3.stage, mid, snd); dock3.size(); requestAnimationFrame(() => dock3.size());
 }
 
 /* ---------- entry point called from ludo.js ---------- */
