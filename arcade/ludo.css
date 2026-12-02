@@ -43,3 +43,18 @@ footer{color:var(--soft);font-size:13px;text-align:center}a{color:var(--a1)}
 .nametag.now{opacity:1;z-index:7;background:#000000dd;box-shadow:0 0 0 3px #fff,0 0 26px 6px var(--tc);animation:nowpulse .8s ease-in-out infinite alternate}.nametag.now small{color:#fff;font-weight:700}
 @keyframes nowpulse{to{scale:1.1}}
 @media(max-width:560px){.nametag small{display:none}.nametag{padding:4px 10px 4px 6px}}
+
+/* ---- the play button comes first, rules and options follow ---- */
+#lobby>.panel.center{order:-1;position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:10px 16px;background:#2a0f14e6;backdrop-filter:blur(10px)}
+#lobby>.panel.center .big{width:100%;max-width:420px;animation:startglow 1.6s ease-in-out infinite alternate}
+@keyframes startglow{from{box-shadow:0 0 0 0 #ffd36e55}to{box-shadow:0 0 30px 6px #ffd36e99}}
+#savedbox{order:-1}
+/* ---- more motion ---- */
+#lobby>.panel{animation:panelin .5s cubic-bezier(.2,1.2,.4,1) both}#lobby>.panel:nth-child(2){animation-delay:.06s}#lobby>.panel:nth-child(3){animation-delay:.12s}#lobby>.panel:nth-child(4){animation-delay:.18s}
+@keyframes panelin{from{opacity:0;transform:translateY(18px) scale(.98)}}
+.seat{animation:seatin .45s cubic-bezier(.2,1.5,.4,1) both}.seat:nth-child(2){animation-delay:.05s}.seat:nth-child(3){animation-delay:.1s}.seat:nth-child(4){animation-delay:.15s}@keyframes seatin{from{opacity:0;transform:translateX(-18px)}}
+.seat .face{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+button:active:not(:disabled){transform:scale(.94)}
+.turnbanner{animation:bannerin .5s cubic-bezier(.2,1.5,.4,1)}@keyframes bannerin{from{transform:translateY(-12px);opacity:.3}}
+.ripplefx{position:absolute;border-radius:50%;pointer-events:none;background:#ffffff66;transform:scale(0);animation:rfx .55s ease-out forwards}@keyframes rfx{to{transform:scale(1);opacity:0}}
+button.main{position:relative;overflow:hidden}

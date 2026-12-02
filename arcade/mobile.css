@@ -188,3 +188,24 @@ body.mfull .mdock{min-height:96px;gap:6px}
 body.mfull #chatfab{bottom:calc(112px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:22px;right:max(10px,env(safe-area-inset-right))}
 
 .wafab{position:fixed;z-index:70;right:max(10px,env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;border-radius:50%;border:0;background:#25d366;font-size:22px;box-shadow:0 6px 18px #000a}
+
+/* ================= landscape phones: board in the middle, players on the left, dice and buttons on the right ================= */
+@media(orientation:landscape) and (max-height:520px){
+  body.mfull #board-wrap{inset:0 calc(128px + env(safe-area-inset-right)) 0 calc(122px + env(safe-area-inset-left))}
+  body.mfull .mdock{min-height:0}
+  body.mfull #chatfab{bottom:auto;top:10px;right:calc(138px + env(safe-area-inset-right));width:44px;height:44px}
+  .wafab{bottom:auto;top:62px;right:calc(138px + env(safe-area-inset-right));width:44px;height:44px}
+  .dsheet{padding:8px 20px}
+  header{padding:6px 12px}header p{display:none}h1{font-size:24px!important}
+  #lobby>.panel.center{padding:6px 12px}#lobby>.panel.center .big{padding:8px 24px;font-size:18px}
+  dialog{max-height:94dvh}
+  .mdock .dockcube{width:60px;height:60px}
+  /* chess and four in a row: board left, players and buttons right */
+  body.mfull .layout>div>section.panel:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:none;grid-auto-rows:min-content;align-content:start;column-gap:10px;row-gap:5px;align-items:center;overflow-y:auto;padding:6px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left))}
+  body.mfull .layout>div>section.panel:first-child #stage{grid-column:1;grid-row:1/span 14;height:100%;align-self:stretch}
+  body.mfull .layout>div>section.panel:first-child>*:not(#stage){grid-column:2}
+  body.mfull .layout>div>section.panel:first-child .pbar{width:100%}
+  body.mfull .layout>div>section.panel:first-child #board{grid-column:1;grid-row:1/span 14;width:min(100%,calc(100dvh - 12px));margin:auto}
+  body.mfull .layout>div>section.panel:first-child .hintline{font-size:12px;padding:5px 8px;margin:0}
+  body.mfull #views{margin:0}body.mfull #status{margin:0!important}
+}

@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id), FX = window.LudoFX;
 const { games, think, rate, best } = window.Arcade, Social = window.Social;
 const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟','🎭'], FACES = ICONS.concat(['🤖', '❔']);
-const REACTS = ['👏','😂','😮','😡','🎉','❤️','🍀','🐌'], LEVELS = ['Relaxed', 'Clever', 'Tough'];
+const REACTS = window.Reactions.LIST, LEVELS = ['Relaxed', 'Clever', 'Tough'];
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
 const MODES = { cpu: 'Play against RomaX', local: 'Two on one screen', online: 'Friend by link', team: 'Team up vs RomaX' };
 const NAMES = { chess: ['White', 'Black'], four: ['Gold', 'Red'], reversi: ['Gold', 'Red'] }, GAME_NAME = { chess: 'Chess', four: 'Four in a Row', reversi: 'Reversi' };
@@ -267,7 +267,7 @@ function render() {
   $('status').textContent = text; $('status').classList.toggle('waiting', who === 'wait' && !end);
   $('side').hidden = !(mode === 'cpu' || mode === 'online') || role === 'guest';
   for (const o of $('side').options) o.textContent = { white: gid === 'chess' ? 'I play White' : 'I play first', black: gid === 'chess' ? 'I play Black' : 'I play second', random: 'Random side' }[o.value];
-  $('chatbox').hidden = !online(); $('layout').classList.toggle('chatting', online());
+  $('chatbox').hidden = !online(); rxdock.show(online()); $('layout').classList.toggle('chatting', online());
   $('undo').hidden = online(); $('level').hidden = !(mode === 'cpu' || mode === 'team') || role === 'guest'; $('level').value = String(level); $('again').hidden = role === 'guest';
   $('mute').textContent = look.mute ? '🔇 Muted' : '🔊 Sound'; $('mute').setAttribute('aria-pressed', String(!!look.mute));
   const sig = gameId + ':' + hist.length + ':' + gid; if (sig !== analysed) { analysed = sig; analyse(); }
@@ -348,13 +348,12 @@ function say(name, text, avatar) {
   const li = document.createElement('li'); if (name === null) { li.className = 'sys'; li.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ': '; li.append(avatar ? faceNode(avatar) : '', b, text); if (avatar) li.firstChild.style.cssText = 'width:22px;height:22px;font-size:14px;border-width:2px;vertical-align:middle;margin-right:6px'; }
   $('log').appendChild(li); while ($('log').children.length > 80) $('log').firstChild.remove(); $('log').scrollTop = 1e9;
 }
-function floatie(e) { const s = document.createElement('span'); s.textContent = e; s.style.left = 8 + Math.random() * 80 + 'vw'; $('floaties').appendChild(s); setTimeout(() => s.remove(), 3000); }
 function incoming(d, who) {
-  if (Date.now() - lastTalk < 350) return; lastTalk = Date.now();
-  if (d.t === 'react' && REACTS.includes(d.e)) { floatie(d.e); say(who.name, d.e, who.avatar); FX.play('chat'); }
-  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); FX.play('chat'); }
+  if (Date.now() - lastTalk < (d.t === 'react' ? 100 : 350)) return; lastTalk = Date.now();
+  if (d.t === 'react' && REACTS.includes(d.e)) { const n = window.Reactions.burst(d.e, { name: who.name, avatar: who.avatar, color: '#ffd36e' }); if (n === 1) say(who.name, d.e, who.avatar); FX.play('chat'); }
+  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); window.Reactions.toast({ name: who.name, avatar: who.avatar, color: '#ffd36e' }, d.text); FX.play('chat'); }
 }
-function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') floatie(m.e); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
+function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') window.Reactions.burst(m.e, { name: me.name || 'Me', avatar: me.avatar, color: '#7fd1ff' }); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
 
 /* ---------- online ---------- */
 function sync() { if (role === 'host' && conn && conn.open) conn.send({ t: 'state', game: gid, mode, hist, side: hostSide, level, id: gameId, players: people() }); }
@@ -448,10 +447,11 @@ $('pphoto').addEventListener('change', () => { const f = $('pphoto').files[0]; i
 $('recbtn').addEventListener('click', showRecords); $('wipe').addEventListener('click', () => { if (confirm('Delete all records in this browser?')) { store('log', []); store('records', {}); $('records').close(); } });
 $('mute').addEventListener('click', () => { look.mute = !look.mute; store('look', look); FX.mute(!!look.mute); render(); });
 for (const e of REACTS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.addEventListener('click', () => online() && talk({ t: 'react', e })); $('reacts').appendChild(b); }
+const rxdock = window.Reactions.mount(e => online() && talk({ t: 'react', e }));
 $('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text = $('msg').value.trim(); if (text && online()) talk({ t: 'chat', text: text.slice(0, 200) }); $('msg').value = ''; });
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
-if (role === 'guest') { mode = 'online'; chips(); render(); join(params.get('room')); } else { chips(); reset(); }
+if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); join(params.get('room')); }); } else { chips(); reset(); }
 /* a button to see just the board, big; the overview brings back the report, chat and options */
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
