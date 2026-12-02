@@ -24,15 +24,15 @@ let hintBusy = false, rated = [], rateTimer = 0, analysed = '', jokers = 3, joke
 const params = new URLSearchParams(location.hash.slice(1));
 let gid = games[params.get('game')] ? params.get('game') : 'chess';
 let mode = 'cpu', role = params.get('room') ? 'guest' : null, hostSide = 0, gameId = rid(8), level = 1;
-let three = null, note3d = '', use3d = (function () { try { return localStorage.getItem('arcade.view') !== '2d'; } catch (e) { return true; } })();
+let three = null, threeFor = '', note3d = '', use3d = (function () { try { return localStorage.getItem('arcade.view') !== '2d'; } catch (e) { return true; } })();
 let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null, friend = null, net = null, announced = '', lastTalk = 0;
 const G = () => games[gid];
 
 /* ---------- 3D ---------- */
 function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; if (q === 'auto') q = localStorage.getItem('arcade.lost') === '1' ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
 function make3d() {
-  if (!window.Board3D) return null;
-  return window.Board3D.create($('stage'), i => click(i), { low: quality() === 'low', onLost() {
+  const lib = gid === 'four' ? window.Four3D : window.Board3D; if (!lib) return null; threeFor = gid;
+  return lib.create($('stage'), i => click(i), { low: quality() === 'low', onLost() {
     try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
     if (three) three.destroy(); three = null; use3d = false; note3d = '3D was paused to protect your graphics card. Tap "3D view" to try again (Low quality is used next time).'; render();
   } });
@@ -243,12 +243,15 @@ function render() {
     cell.addEventListener('click', () => click(i)); board.appendChild(cell);
   }
   if (prev && gid === 'chess') glide(prev, state, flipped);
-  prev = null;
-  if (gid === 'chess' && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; } }
-  const show3d = gid === 'chess' && use3d && !!three;
-  $('views').hidden = gid !== 'chess'; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
+  const moved = !!prev; prev = null;
+  const has3d = gid === 'chess' || gid === 'four';
+  if (three && threeFor !== gid) { three.destroy(); three = null; }
+  if (has3d && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; } }
+  const show3d = has3d && use3d && !!three;
+  $('views').hidden = !has3d; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
   $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
-  if (show3d) { three.resize(); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
+  if (show3d && gid === 'four') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, last: last ? last.to : -1, win: end && end.line ? end.line : null, hint: tm && !end ? tm.to % 7 : -1, jump: !moved }); }
+  else if (show3d) { three.resize(); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
   const name = NAMES[gid]; let text;
   if (notice) text = notice;
   else if (end) text = end.winner < 0 ? 'Draw: ' + end.why : ps[end.winner].name + ' wins (' + end.why + ')';
