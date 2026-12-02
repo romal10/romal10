@@ -30,7 +30,7 @@ let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice
 const G = () => games[gid];
 
 /* ---------- 3D ---------- */
-function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; if (q === 'auto') q = localStorage.getItem('arcade.lost') === '1' ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
+function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; localStorage.removeItem('arcade.lost'); if (q === 'auto') q = lostN > 0 ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
 function make3d() {
   const lib = gid === 'four' ? window.Four3D : window.Board3D; if (!lib) return null; threeFor = gid;
   return lib.create($('stage'), i => click(i), { low: quality() === 'low', onLost() {

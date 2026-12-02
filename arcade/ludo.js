@@ -17,7 +17,7 @@ const cleanColor = (v, d) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : d;
 const cleanFace = v => ICONS.includes(v) || v === '🤖' ? v : (typeof v === 'string' && v.length < 24000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '🦁');
 
 let no3d = false, note3d = '';
-function lowGraphics() { let lost = false; try { lost = localStorage.getItem('arcade.lost') === '1'; } catch (e) {} return look.quality === 'low' || (look.quality === 'auto' && lost); }
+function lowGraphics() { try { localStorage.removeItem('arcade.lost'); } catch (e) {} return look.quality === 'low' || (look.quality === 'auto' && lostN > 0); }   /* a past loss no longer keeps the board in low quality for good */
 let lostN = 0, retried = false;
 function lost3d() {                              /* a lost graphics context is rebuilt in low quality, still 3D; flat only if it keeps failing */
   try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
