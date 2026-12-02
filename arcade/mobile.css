@@ -155,3 +155,7 @@ body.mfull #fsrow{margin:0}
 .pawn.hop circle:nth-child(2){animation:pawnhop .16s ease}@keyframes pawnhop{50%{transform:scale(1.35) translateY(-.15px)}}
 .ripple{transform-origin:center;transform-box:fill-box;animation:rip .6s ease-out forwards}@keyframes rip{from{transform:scale(.5);opacity:1}to{transform:scale(3);opacity:0}}
 .flat{filter:drop-shadow(0 12px 22px #000a)}
+
+/* the 3D canvas never decides the height of its box: it fills whatever room the layout gives it */
+body.mfull #stage[data-fill]{overflow:hidden}
+body.mfull #stage[data-fill] canvas{position:absolute;left:0;top:0}
