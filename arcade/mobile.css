@@ -54,7 +54,7 @@ details.more>*:not(summary){margin-bottom:10px}
 .dstage{position:relative;width:min(62vw,300px,34dvh);aspect-ratio:1;display:grid;place-items:center;perspective:900px;cursor:pointer}
 .dscene{width:46%;aspect-ratio:1;transform-style:preserve-3d}
 .dscene.idle{animation:dfloat 2.2s ease-in-out infinite}@keyframes dfloat{50%{transform:translateY(-12px)}}
-.tilt{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-32deg)}
+.tilt{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-11deg) rotateY(-15deg)}
 .cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:none}
 .cube.loop{animation:cubeloop .55s linear infinite}@keyframes cubeloop{to{transform:rotateX(360deg) rotateY(540deg) rotateZ(180deg)}}
 .cube .f{position:absolute;inset:0;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;background:radial-gradient(circle at 30% 25%,#fff,var(--die,#fffaf0) 45%,color-mix(in srgb,var(--die,#fffaf0) 80%,#000));box-shadow:inset 0 0 0 2px #00000022,inset 0 -8px 16px #0000002e;backface-visibility:hidden}
@@ -220,3 +220,7 @@ body.mfull #chatfab{bottom:calc(112px + env(safe-area-inset-bottom));width:48px;
 .pawn.hop .pshadow{animation:pawnshade .19s ease-out;transform-origin:50% 50%}@keyframes pawnshade{35%{transform:scale(.66);opacity:.55}}
 .pawn.sent .pbody{animation:pawnsent .7s cubic-bezier(.3,1.4,.5,1)}@keyframes pawnsent{0%{transform:translateY(-.9px) rotate(540deg) scale(.4);opacity:0}60%{opacity:1}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.pawn .pbody,.pawn .pshadow{animation:none!important}}
+
+/* home pawns can be picked up and set down elsewhere in their yard */
+.pawn .hit{pointer-events:all}.pawn.lift .pbody{transform:translateY(-.25px) scale(1.12)}.pawn.lift{filter:drop-shadow(0 .25px .2px #0008)}
+.pawn.wobble .pbody{animation:pawnwobble .45s}@keyframes pawnwobble{25%{transform:rotate(-9deg)}55%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}}
