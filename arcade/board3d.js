@@ -5,13 +5,15 @@ function create(host, onSquare, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
   let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 3)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D chess board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
+  let lostTimer = 0;      /* a lost context usually comes back by itself: only give up on 3D if it does not */
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
+  canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100);
   scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .55));
-  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = !low; sun.shadow.mapSize.set(matchMedia('(pointer: coarse)').matches ? 1024 : 2048, matchMedia('(pointer: coarse)').matches ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -.0004; scene.add(sun);
   const rim = new T.DirectionalLight(0xff7a3d, .45); rim.position.set(7, 4, -8); scene.add(rim);
 
@@ -106,7 +108,7 @@ function create(host, onSquare, opts) {
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
     camera.position.set(Math.sin(azimuth) * r * fit, Math.sin(E) * Dd * fit, Math.cos(azimuth) * r * fit); camera.lookAt(0, -.1, 0);
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel or pinch to zoom, tap to choose a square */
