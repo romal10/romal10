@@ -391,11 +391,15 @@ function wire(c) {
     }
   });
 }
+let hostId = '';
+const linkFor = (g, id) => location.origin + location.pathname.replace(/[^/]*$/, '') + g + '.html#game=' + g + '&room=' + id;
+const INVITE = { chess: 'Think you can beat me at chess? ♞', four: 'Ready to lose at Four in a Row? 🔴', reversi: 'Up for a game of Reversi? ⚫' };
+const inviteText = () => '👋 Hey! ' + (me.name ? me.name + ' here. ' : '') + 'Wanna play something interesting? ' + INVITE[gid] + ' Join me on Sunset Arcade, add your name and we can start right away 👇';
 function host() {
   disconnect(); role = 'host';
   if (!window.Peer) { notice = 'Online play could not load. Check your connection and reload.'; return render(); }
   const id = 'mrx-' + rid(12); peer = new window.Peer(id);
-  peer.on('open', () => { $('link').value = location.origin + location.pathname + '#game=' + gid + '&room=' + id; $('share').hidden = false; Social.share($('sharebtns'), () => $('link').value, () => (me.name || 'A friend') + ' invites you to a game of ' + GAME_NAME[gid] + ' on Sunset Arcade:'); });
+  hostId = id; peer.on('open', () => { $('link').value = linkFor(gid, id); $('share').hidden = false; Social.share($('sharebtns'), () => $('link').value, inviteText); });
   peer.on('connection', c => { if (conn && conn.open) { c.on('open', () => c.close()); return; } wire(c); });
   peer.on('error', () => { notice = 'The online service is unreachable. Try again in a moment.'; render(); });
 }
@@ -407,7 +411,7 @@ function join(room) {
 }
 function chips() {
   const make = (box, items, active, pick) => { box.textContent = ''; for (const [key, label] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(key === active)); b.disabled = role === 'guest'; b.addEventListener('click', () => pick(key)); box.appendChild(b); } };
-  make($('games'), [['chess', '♞ Chess'], ['four', '● Four in a Row'], ['reversi', '◐ Reversi']], gid, k => { gid = k; if (online()) { const l = $('link'); l.value = l.value.replace(/game=\w+/, 'game=' + k); } chips(); reset(); });
+  make($('games'), [['chess', '♞ Chess'], ['four', '● Four in a Row'], ['reversi', '◐ Reversi']], gid, k => { gid = k; if (online() && hostId) $('link').value = linkFor(k, hostId); chips(); reset(); });
   const ludo = document.createElement('a'); ludo.className = 'chip'; ludo.href = 'ludo.html'; ludo.textContent = '🎲 Ludo (4 players)'; $('games').appendChild(ludo);
   make($('modes'), Object.entries(MODES), mode, k => { const was = online(); mode = k; friend = null; $('log').textContent = ''; if (online()) { if (!was) host(); } else { disconnect(); role = null; $('share').hidden = true; } chips(); reset(); });
 }
@@ -458,7 +462,7 @@ if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ 
   const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board';
   b.addEventListener('click', () => { const on = !window.Mobile.full(); window.Mobile.setFull(on); try { localStorage.setItem('arcade.mview', on ? 'board' : 'overview'); } catch (e) {} });
   const wa = document.createElement('button'); wa.type = 'button'; wa.id = 'wabtn'; wa.className = 'wabtn'; wa.textContent = '📲 Invite on WhatsApp'; wa.hidden = true;
-  wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent('Join me for a game on Sunset Arcade: ' + u), '_blank', 'noopener'); });
+  wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent(inviteText() + '\n\n' + u), '_blank', 'noopener'); });
   const sync = () => { wa.hidden = $('share').hidden || !$('link').value; }; new MutationObserver(sync).observe($('share'), { attributes: true, attributeFilter: ['hidden'] }); $('link').addEventListener('input', sync); setInterval(sync, 1500);
  window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; }); if (window.Mobile.full()) b.textContent = '⤡ Back to overview';
   let pref = ''; try { pref = localStorage.getItem('arcade.mview') || ''; } catch (e) {}

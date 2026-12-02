@@ -340,7 +340,7 @@ function renderGame() {
     wait: paused ? 'Paused' : g.winner >= 0 ? 'Game over' : (s.kind === 'cpu' ? s.name + ' is playing…' : 'Waiting for ' + s.name + '…'),
     seats: g.seats.map(q => ({ q, name: room.seats[q].name, avatar: room.seats[q].avatar, color: room.seats[q].color, pct: pct(g, q), home: homeCount(g, q), now: g.winner < 0 && q === p })),
     roll: () => act('roll'), choose: i => act('move', i),
-    invite: role === 'host' && room.mode === 'online' && roomId ? () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText() + ' ' + shareUrl()), '_blank', 'noopener') : null
+    invite: role === 'host' && room.mode === 'online' && roomId ? () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText() + '\n\n' + shareUrl()), '_blank', 'noopener') : null
   });
 }
 function celebrate(g) {
@@ -378,7 +378,7 @@ $('wipe').addEventListener('click', () => { if (confirm('Delete all records in t
 $('mute').addEventListener('click', () => { look.mute = !look.mute; saveLook(); });
 for (const name in THEMES) { const b = button($('themes'), name, null, () => { look.theme = name; look.bg = ''; saveLook(); }); b.style.background = 'linear-gradient(135deg,' + THEMES[name][1] + ',' + THEMES[name][0] + ')'; }
 for (const [id, key] of [['quality', 'quality'], ['bgcolor', 'bg'], ['wood', 'wood'], ['diebg', 'die'], ['diepip', 'pip'], ['anim', 'anim']]) { $(id).value = look[key] || '#2a0f14'; $(id).addEventListener('input', () => { look[key] = $(id).value; if (key === 'quality') { try { localStorage.removeItem('arcade.lost'); } catch (e) {} if (view && view.destroy) view.destroy(); $('stage').textContent = ''; view = null; } saveLook(); }); }
-const shareUrl = () => location.origin + location.pathname + '#room=' + roomId, shareText = () => (me.name || 'A friend') + ' invites you to a game of Ludo Royale:';
+const shareUrl = () => location.origin + location.pathname + '#room=' + roomId, shareText = () => '🎲 Hey! ' + (me.name ? me.name + ' here. ' : '') + 'Wanna play something interesting? Roll a six and send my pawns home… if you can! Join my Ludo table, add your name and we start right away 👇';
 Social.share($('sharebtns'), shareUrl, shareText); Social.share($('gameshare'), shareUrl, shareText);
 $('hintbtn').addEventListener('click', () => { look.hints = !look.hints; saveLook(); });
 $('joker').addEventListener('click', () => { const g = room.game; if (!g || !helpOk() || jokers <= 0 || !myTurn() || !g.die) return; jokers--; jokerKey = stateKey(g); FX.unlock(); FX.play('turn'); render(); });
