@@ -1,0 +1,37 @@
+/* Shared phone helpers for Chess and Ludo: full-screen board switch, chat sheet, haptics, viewport units. */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), body = document.body;
+const mobile = () => matchMedia('(max-width: 860px), (pointer: coarse) and (max-width: 1200px)').matches;
+const state = { full: false };
+const listeners = [];
+
+/* Switch the board between the normal page and a full-screen view. */
+function setFull(on) {
+  on = !!on; if (state.full === on) return; state.full = on;
+  body.classList.toggle('mfull', on);
+  const stage = $('stage'); if (stage) { if (on) stage.dataset.fill = '1'; else delete stage.dataset.fill; }
+  window.scrollTo(0, 0);
+  for (const f of listeners) try { f(on); } catch (e) {}
+  relayout();
+}
+function relayout() { requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); }); }
+function onFull(fn) { listeners.push(fn); }
+
+/* Chat becomes a sheet that slides up on phones, opened by a round button. */
+function chat() {
+  const box = $('chatbox'); if (!box) return;
+  const fab = document.createElement('button'); fab.id = 'chatfab'; fab.type = 'button'; fab.setAttribute('aria-label', 'Open chat'); fab.textContent = '💬';
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.hidden = true; fab.appendChild(dot);
+  const shade = document.createElement('div'); shade.id = 'chatshade';
+  const set = on => { body.classList.toggle('chatOpen', on); box.classList.toggle('open', on); if (on) dot.hidden = true; fab.textContent = on ? '✕' : '💬'; if (!on) fab.appendChild(dot); };
+  fab.addEventListener('click', () => set(!body.classList.contains('chatOpen'))); shade.addEventListener('click', () => set(false));
+  body.append(shade, fab);
+  const sync = () => { body.classList.toggle('hasChat', !box.hidden); if (box.hidden) set(false); };
+  new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['hidden'] }); sync();
+  const log = $('log'); if (log) new MutationObserver(() => { if (!body.classList.contains('chatOpen') && !box.hidden) dot.hidden = false; }).observe(log, { childList: true });
+}
+
+window.Mobile = { mobile, setFull, onFull, relayout, full: () => state.full, $ };
+chat();
+})();

@@ -5,7 +5,7 @@ function create(host, onSquare, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
   let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 3)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D chess board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
@@ -21,7 +21,7 @@ function create(host, onSquare, opts) {
     const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
     g.fillStyle = base; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 90; i++) { g.strokeStyle = grain; g.globalAlpha = .05 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; const y = rnd() * 256, a = rnd() * 9, p = rnd() * 6; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 40 + p) * a); g.stroke(); }
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   }
   const mat = (map, rough, extra) => new T.MeshStandardMaterial(Object.assign({ map, roughness: rough, metalness: .05 }, extra));
   const lightSq = mat(wood('#e8c796', '#8a5a2c', 11), .45), darkSq = mat(wood('#8a4a26', '#2c1207', 29), .45), frame = mat(wood('#4a2312', '#150804', 47), .4);
@@ -74,6 +74,9 @@ function create(host, onSquare, opts) {
   const dot = new T.CircleGeometry(.16, 32), ring = new T.RingGeometry(.4, .49, 40), plate = new T.PlaneGeometry(.98, .98);
   function mark(sq, geo, color, opacity, y, pulse) { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = y; m.userData = { sq, pulse }; scene.add(m); marks.push(m); }
 
+  const fx = [], rippleGeo = new T.RingGeometry(.25, .34, 40);
+  function ripple(sq, color, size) { const m = new T.Mesh(rippleGeo, new T.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = .03; m.userData = { t: 0, size }; scene.add(m); fx.push(m); }
+  function sparks(sq) { for (let k = 0; k < 12; k++) { const m = new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: k % 2 ? 0xffc23d : 0xff5a2d, transparent: true })), a = k / 12 * 6.283; m.position.copy(pos(sq)); m.position.y = .4; m.userData = { t: 0, spark: true, vx: Math.cos(a) * (1.2 + Math.random()), vz: Math.sin(a) * (1.2 + Math.random()), vy: 2.5 + Math.random() * 2 }; scene.add(m); fx.push(m); } }
   let live = new Array(64).fill(null), anims = [], selected = -1, azimuth = 0, elevation = .86, dist = 15, flipped = null;
   function update(v) {
     if (v.flipped !== flipped) { flipped = v.flipped; azimuth = flipped ? Math.PI : 0; }
@@ -84,7 +87,7 @@ function create(host, onSquare, opts) {
       const code = v.board[i]; if (next[i] || code === '.') continue;
       let k = spare.findIndex(s => s.o.userData.code === code && v.last && s.i === v.last.from && i === v.last.to);
       if (k < 0) k = spare.findIndex(s => s.o.userData.code === code);
-      if (k >= 0) { const s = spare.splice(k, 1)[0]; next[i] = s.o; anims.push({ o: s.o, from: s.o.position.clone(), to: pos(i), t: 0, hop: code.toLowerCase() === 'n' ? 1.2 : .35 }); }
+      if (k >= 0) { const s = spare.splice(k, 1)[0]; next[i] = s.o; anims.push({ o: s.o, from: s.o.position.clone(), to: pos(i), t: 0, hop: code.toLowerCase() === 'n' ? 1.2 : .35, land: i, cap: v.board.filter(x => x !== '.').length < live.filter(Boolean).length }); }
       else { const o = piece(code); o.position.copy(pos(i)); scene.add(o); next[i] = o; if (v.last) anims.push({ o, from: pos(i).setY(1.4), to: pos(i), t: 0, hop: 0 }); }
       next[i].userData.sq = i;
     }
@@ -97,11 +100,12 @@ function create(host, onSquare, opts) {
     if (v.check >= 0) mark(v.check, plate, 0xff1f0f, .65, .008, true);
   }
 
+  const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
-    const r = dist * Math.cos(elevation);
-    camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.1, 0);
+    const fit = Math.max(1, 5.4 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = dist * Math.cos(elevation);
+    camera.position.set(Math.sin(azimuth) * r * fit, Math.sin(elevation) * dist * fit, Math.cos(azimuth) * r * fit); camera.lookAt(0, -.1, 0);
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .76, innerHeight * .8)); if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel or pinch to zoom, tap to choose a square */
@@ -124,7 +128,8 @@ function create(host, onSquare, opts) {
   (function frame(now) {
     if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before;
     if (!host.offsetParent) return;
-    anims = anims.filter(a => { a.t = Math.min(1, a.t + dt * (calm ? 60 : 2.6)); const k = a.t * a.t * (3 - 2 * a.t); a.o.position.lerpVectors(a.from, a.to, k); a.o.position.y += Math.sin(Math.PI * k) * a.hop; if (a.t >= 1 && a.gone) scene.remove(a.o); return a.t < 1; });
+    anims = anims.filter(a => { a.t = Math.min(1, a.t + dt * (calm ? 60 : 2.6)); const k = a.t * a.t * (3 - 2 * a.t); a.o.position.lerpVectors(a.from, a.to, k); a.o.position.y += Math.sin(Math.PI * k) * a.hop; if (a.t >= 1 && a.gone) scene.remove(a.o); if (a.t >= 1 && a.land !== undefined && !a.done) { a.done = 1; ripple(a.land, code2color(a.o), 1); if (a.cap) sparks(a.land); } return a.t < 1; });
+    for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .6); m.scale.setScalar(1 + q * 2.4 * d.size); m.material.opacity = .8 * (1 - q); if (q >= 1) { scene.remove(m); fx.splice(k, 1); } } }
     for (let i = 0; i < 64; i++) { const o = live[i]; if (o && !anims.some(a => a.o === o)) o.position.y += ((i === selected ? .28 : 0) - o.position.y) * Math.min(1, dt * 12); }
     for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
     place(); renderer.render(scene, camera);

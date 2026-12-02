@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a0f14"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sunset Arcade · M. RomaX</title>
 <meta name="description" content="Chess, Four in a Row and Reversi: play the computer, a friend by link, or team up against the computer.">
 <style>
@@ -59,6 +59,7 @@ footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{colo
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="social.css?v=20261201f">
+<link rel="stylesheet" href="mobile.css?v=20261202d">
 </head>
 <body>
 <div id="sun" aria-hidden="true"></div>
@@ -97,13 +98,14 @@ footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{colo
 <dialog id="records"><h2>🏆 Hall of fame</h2><p class="small">Kept in this browser.</p><div id="recbody"></div><form method="dialog" class="row"><button class="main">Close</button><button id="wipe" type="button">Clear records</button></form></dialog>
 <dialog id="winbox"><div id="winface" class="face huge"></div><h2 id="wintitle"></h2><p id="winsub"></p><form method="dialog"><button class="main">Hooray!</button></form></dialog>
 <div id="floaties" aria-hidden="true"></div>
-<script src="engine.js?v=20261201f"></script>
+<script src="engine.js?v=20261202d"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="config.js?v=20261201f"></script>
-<script src="social.js?v=20261201f"></script>
-<script src="ludo-fx.js?v=20261201f"></script>
-<script src="board3d.js?v=20261201f"></script>
-<script src="app.js?v=20261201f"></script>
+<script src="config.js?v=20261202d"></script>
+<script src="social.js?v=20261202d"></script>
+<script src="ludo-fx.js?v=20261202d"></script>
+<script src="mobile.js?v=20261202d"></script>
+<script src="board3d.js?v=20261202d"></script>
+<script src="app.js?v=20261202d"></script>
 </body>
 </html>

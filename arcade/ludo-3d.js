@@ -9,19 +9,19 @@ function create(host, onPawn, onDie, onStep, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
   let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 3)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Ludo board'); host.appendChild(canvas);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
   scene.add(new T.HemisphereLight(0xffffff, 0x442211, .72));
-  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
   const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
   const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
 
   /* board painted on a canvas so it follows the chosen colours */
-  const paint = document.createElement('canvas'); paint.width = paint.height = 1100; const tex = new T.CanvasTexture(paint); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+  const paint = document.createElement('canvas'); paint.width = paint.height = 2200; const tex = new T.CanvasTexture(paint); tex.encoding = T.sRGBEncoding; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   function paintBoard(colors, wood) {
-    const g = paint.getContext('2d'), U = 100, mid = v => v * U + U / 2;
+    const g = paint.getContext('2d'), U = 100, mid = v => v * U + U / 2; g.setTransform(2, 0, 0, 2, 0, 0);
     g.fillStyle = wood; g.fillRect(0, 0, 1100, 1100);
     const shine = g.createRadialGradient(550, 550, 100, 550, 550, 780); shine.addColorStop(0, '#ffffff55'); shine.addColorStop(1, '#00000022'); g.fillStyle = shine; g.fillRect(0, 0, 1100, 1100);
     g.strokeStyle = '#3a1c1066'; g.lineWidth = 8; g.beginPath(); TRACK.forEach((c, k) => g[k ? 'lineTo' : 'moveTo'](mid(c[0]), mid(c[1]))); g.closePath(); g.stroke();
@@ -78,9 +78,13 @@ function create(host, onPawn, onDie, onStep, opts) {
   const pin = new T.Vector3();
   function placeBadges() { const w = canvas.clientWidth, h = canvas.clientHeight; badges.forEach((b, p) => { if (b.style.display === 'none') return; pin.set(badgeAt[p][0], 1.2, badgeAt[p][1]).project(camera); b.style.left = (pin.x + 1) / 2 * w + 'px'; b.style.top = (1 - pin.y) / 2 * h + 'px'; }); }
 
+  /* landing ripples and little bursts, drawn as flat rings that grow and fade */
+  const fx = [], v0colors = ['#e5482d', '#3d8bfd', '#2fae62', '#f2b21b'], rippleGeo = new T.RingGeometry(.3, .4, 40);
+  function ripple(at3, color, size) { const m = new T.Mesh(rippleGeo, new T.MeshBasicMaterial({ color: new T.Color(color), transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(at3.x, .03, at3.z); m.userData = { t: 0, size }; scene.add(m); fx.push(m); }
+  function burst(at3, color) { for (let k = 0; k < 10; k++) { const m = new T.Mesh(new T.SphereGeometry(.07, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(color), transparent: true })); const a = k / 10 * 6.283; m.position.set(at3.x, .4, at3.z); m.userData = { t: 0, spark: true, vx: Math.cos(a) * (1.5 + Math.random()), vz: Math.sin(a) * (1.5 + Math.random()), vy: 3 + Math.random() * 2 }; scene.add(m); fx.push(m); } ripple(at3, color, 2.4); }
   let look = '', azimuth = 0, elevation = 1.0, dist = 18.5, style = 'hop', seen = 0;
   function update(v) {
-    const key = v.colors.join() + v.wood + v.dieBg + v.diePip;
+    v.colors.forEach((c, k) => { v0colors[k] = c; }); const key = v.colors.join() + v.wood + v.dieBg + v.diePip;
     if (key !== look) { look = key; paintBoard(v.colors, v.wood); dieColors(v.dieBg, v.diePip); pawns.forEach((a, p) => a.forEach(g => g.userData.material.color.set(v.colors[p]).convertSRGBToLinear())); }
     style = v.style;
     for (let p = 0; p < 4; p++) {
@@ -91,14 +95,14 @@ function create(host, onPawn, onDie, onStep, opts) {
         if (prog === u.prog) continue;
         const path = [];
         if (!v.jump && u.prog >= 0 && prog > u.prog) for (let k = u.prog + 1; k <= prog; k++) path.push({ to: at(cell(p, i, k)), hop: .55, speed: 5.5, step: true });
-        else if (!v.jump && prog < 0) path.push({ to: at(cell(p, i, -1)), hop: 3.2, speed: 1.4, tumble: true });
+        else if (!v.jump && prog < 0) { burst(g.position, v.colors[p]); path.push({ to: at(cell(p, i, -1)), hop: 3.2, speed: 1.4, tumble: true }); }
         else path.push({ to: at(cell(p, i, prog)), hop: v.jump ? 0 : 1.4, speed: v.jump ? 100 : 2.4 });
         u.prog = prog; u.queue = path; u.t = 0; u.from = g.position.clone();
       }
     }
     if (v.rollSerial !== seen) { if (v.die && !v.jump) throwDie(v.die); else if (v.die) die.quaternion.setFromUnitVectors(new T.Vector3(...NORMAL[v.die]), new T.Vector3(0, 1, 0)); seen = v.rollSerial; }
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = Math.round(Math.min(w * .86, innerHeight * .82)); if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .86, innerHeight * .82)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
   const ray = new T.Raycaster(), points = new Map(); let moved = 0, pinch = 0;
   canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} points.set(e.pointerId, [e.clientX, e.clientY]); if (points.size === 1) moved = 0; pinch = 0; });
@@ -115,10 +119,12 @@ function create(host, onPawn, onDie, onStep, opts) {
     for (const g of pawns.flat()) { const u = g.userData, leg = u.queue[0];
       if (leg) { u.t = Math.min(1, u.t + dt * (calm ? 100 : leg.speed)); const k = u.t; g.position.lerpVectors(u.from, leg.to, style === 'glide' ? k * k * (3 - 2 * k) : k); g.position.y += Math.sin(Math.PI * k) * (style === 'glide' && leg.step ? 0 : leg.hop);
         g.rotation.y = (style === 'spin' || leg.tumble) ? k * Math.PI * 2 : 0; g.rotation.z = leg.tumble ? Math.sin(Math.PI * k) * 1.2 : 0;
-        if (u.t >= 1) { u.queue.shift(); u.t = 0; u.from = g.position.clone(); g.rotation.set(0, 0, 0); if (leg.step && onStep) onStep(); } }
+        if (u.t >= 1) { u.queue.shift(); u.t = 0; u.from = g.position.clone(); g.rotation.set(0, 0, 0); ripple(g.position, v0colors[u.p], leg.step ? .6 : 1.2); u.squash = 1; if (leg.step && onStep) onStep(); } }
       if (u.ring.visible) { u.ring.scale.setScalar(1 + Math.sin(now / 130) * .13); if (!leg) g.position.y = calm ? 0 : Math.abs(Math.sin(now / 260)) * .16; } else if (!leg) g.position.y = 0; }
+    for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .7); m.scale.setScalar(1 + q * 2.2 * d.size); m.material.opacity = .85 * (1 - q); if (q >= 1) { scene.remove(m); m.material.dispose(); fx.splice(k, 1); } } }
+    for (const g of pawns.flat()) { const u = g.userData; if (u.squash > 0 && !calm) { u.squash = Math.max(0, u.squash - dt * 5); const q = Math.sin(u.squash * Math.PI) * .18; g.scale.set(1 + q, 1 - q, 1 + q); } else g.scale.set(1, 1, 1); }
     if (spin) { spin.t = Math.min(1, spin.t + dt * (calm ? 100 : 1.35)); const k = 1 - Math.pow(1 - spin.t, 3); die.quaternion.setFromAxisAngle(spin.axis, (1 - k) * Math.PI * 7).multiply(spin.end); die.position.y = .55 + Math.abs(Math.sin(spin.t * Math.PI * 2.5)) * (1 - spin.t) * 3.2; if (spin.t >= 1) spin = null; }
-    const r = dist * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * dist, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
+    const fit = Math.max(1, 6.9 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 18.5), D = dist * fit, r = D * Math.cos(elevation); camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
   })(before);
   return { destroy() { alive = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} canvas.remove(); badges.forEach(b => b.remove()); }, update, resize, resetView() { azimuth = 0; elevation = 1.0; dist = 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
 }

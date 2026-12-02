@@ -189,6 +189,31 @@ function bar(box, side, p, end) {
   const t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column'; t.append(name, small); box.append(faceNode(p.avatar), t, dot);
   box.classList.toggle('on', !end && state.turn === side); box.classList.toggle('won', !!end && end.winner === side);
 }
+/* 2D chess: the piece slides from its old square to its new one, a captured piece spins away, a ring marks the landing */
+function glide(before, now, flipped) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cells = $('board').children, n = before.b.length; if (cells.length !== n) return;
+  const cellOf = i => cells[flipped ? n - 1 - i : i], lost = [], gained = [];
+  for (let i = 0; i < n; i++) if (before.b[i] !== now.b[i]) { if (now.b[i] !== '.') gained.push(i); if (before.b[i] !== '.') lost.push(i); }
+  const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
+  for (const to of gained) {
+    const code = now.b[to], k = lost.findIndex(j => before.b[j] === code), cell = cellOf(to), piece = cell.querySelector('.piece'), rt = cell.getBoundingClientRect(); if (!piece || !rt.width) continue;
+    if (k >= 0) {
+      const from = lost.splice(k, 1)[0], rf = cellOf(from).getBoundingClientRect(), a = centre(rf), b = centre(rt);
+      cell.style.zIndex = 6;
+      const run = piece.animate([{ transform: 'translate(' + (a[0] - b[0]) + 'px,' + (a[1] - b[1]) + 'px) scale(1.2)' }, { transform: 'translate(0,0) scale(1.28)', offset: .72 }, { transform: 'translate(0,0) scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,.8,.3,1)' });
+      run.onfinish = run.oncancel = () => { cell.style.zIndex = ''; }; ring(rt, 330);
+    } else piece.animate([{ transform: 'scale(.2) rotate(-25deg)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });   // a pawn that became something else
+  }
+  for (const j of lost) {                                                     // whatever is left was captured
+    const v = before.b[j], r = cellOf(j).getBoundingClientRect(); if (!r.width) continue;
+    const g = document.createElement('div'); g.className = 'ghost piece ' + (v === v.toUpperCase() ? 'w' : 'b'); g.textContent = GLYPH[v.toLowerCase()];
+    g.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;font-size:' + r.width * .78 + 'px';
+    document.body.appendChild(g);
+    g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-' + r.height * .5 + 'px) rotate(160deg) scale(.2)', opacity: 0 }], { duration: 520, delay: 200, easing: 'ease-in', fill: 'both' }).onfinish = () => g.remove();
+  }
+}
+function ring(r, delay) { const d = document.createElement('div'); d.className = 'landring'; d.style.cssText = 'left:' + (r.left + r.width * .05) + 'px;top:' + (r.top + r.height * .05) + 'px;width:' + r.width * .9 + 'px;height:' + r.height * .9 + 'px;animation-delay:' + delay + 'ms;opacity:0;animation-fill-mode:both'; document.body.appendChild(d); setTimeout(() => d.remove(), delay + 700); }
 function render() {
   const g = G(), end = g.status(state), board = $('board'), who = seat(), ps = people();
   const moves = !end && who === 'me' ? g.moves(state) : [], last = hist[hist.length - 1], tip = renderHelp(end), tm = tip && tip.move;
@@ -214,9 +239,10 @@ function render() {
       if (gid === 'reversi' && prev && prev.b[i] >= 0 && prev.b[i] !== v) cell.classList.add('flip');
       if (end && end.line && end.line.includes(i)) cell.classList.add('win');
     }
-    if (prev && last && last.to === i) cell.classList.add('new');
+    if (prev && last && last.to === i && gid !== 'chess') cell.classList.add('new');
     cell.addEventListener('click', () => click(i)); board.appendChild(cell);
   }
+  if (prev && gid === 'chess') glide(prev, state, flipped);
   prev = null;
   if (gid === 'chess' && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; } }
   const show3d = gid === 'chess' && use3d && !!three;
@@ -419,4 +445,13 @@ $('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
 if (role === 'guest') { mode = 'online'; chips(); render(); join(params.get('room')); } else { chips(); reset(); }
+/* a button to see just the board, big; the overview brings back the report, chat and options */
+(function () {
+  const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
+  const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board';
+  b.addEventListener('click', () => window.Mobile.setFull(!window.Mobile.full())); window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false); });
+  window.addEventListener('resize', () => { if (three) three.resize(); });
+  row.appendChild(b); sec.prepend(row);
+})();
 })();
