@@ -3,7 +3,9 @@
 (function () {
 'use strict';
 const L = window.Ludo, FX = window.LudoFX, Social = window.Social, $ = id => document.getElementById(id);
-const COLORS = ['#e5482d', '#3d8bfd', '#2fae62', '#f2b21b'];
+const COLORS = ['#b5202e', '#1f4f9e', '#1f7a46', '#d9a21b'];                       /* ruby, sapphire, emerald, amber: classic board-game plastics */
+const PLASTICS = [['Ruby', '#b5202e'], ['Sapphire', '#1f4f9e'], ['Emerald', '#1f7a46'], ['Amber', '#d9a21b'], ['Amethyst', '#6d3b8e'], ['Teal', '#1b7f86'], ['Terracotta', '#c5592a'], ['Rose', '#c25a7c'], ['Ivory', '#e9e1cf'], ['Onyx', '#2b2b30']];
+const OLD_COLORS = { '#e5482d': COLORS[0], '#3d8bfd': COLORS[1], '#2fae62': COLORS[2], '#f2b21b': COLORS[3] };
 const ICONS = ['🦁','🐯','🦊','🐼','🐸','🦄','🐙','🦉','🐺','🐲','😎','🤠','👑','🚀','⚽','🌟'], REACTS = Reactions.LIST;
 const THEMES = { Sunset: ['#2a0f14','#8a2e17','#150a0c'], Ocean: ['#04202e','#0b6e8c','#03121c'], Forest: ['#0c2314','#2f7a46','#07140c'], Night: ['#0d0d26','#3c2a78','#07070f'], Candy: ['#4a1142','#c23c82','#23103a'], Slate: ['#1c232b','#4a5a6a','#0e1216'] };
 const WHO = { all: 'Everyone', host: 'Only creator', locked: 'Locked' };
@@ -27,6 +29,7 @@ function lost3d() {                              /* a lost graphics context is r
 let retries = 0;
 function retry3d() { if (retries >= 8) return; retries++; setTimeout(() => { no3d = false; look.flat = false; note3d = ''; if (view && view.destroy) view.destroy(); view = null; $('stage').textContent = ''; render(); }, 2500); }
 let me = load('profile', null) || { name: '', avatar: ICONS[Math.floor(Math.random() * ICONS.length)], color: COLORS[0], pid: rid(14) };
+if (OLD_COLORS[me.color]) me.color = OLD_COLORS[me.color];          /* the old screen-bright defaults become the deeper plastic ones */
 const look = Object.assign({ flat: false, quality: 'auto', theme: 'Sunset', bg: '', wood: '#efcf9b', die: '#fff3df', pip: '#8a1f0e', anim: 'hop', mute: false, hints: false }, load('look', {}));
 look.flat = false;                                /* 3D always starts first; the 2D button only lasts for this visit */
 const invite = new URLSearchParams(location.hash.slice(1)).get('room');
@@ -224,6 +227,7 @@ function profileChanged() {
 function renderMe() {
   $('myface').replaceWith(Object.assign(faceNode(me.avatar), { id: 'myface' })); if (document.activeElement !== $('myname')) $('myname').value = me.name; $('mycolor').value = me.color;
   const box = $('icons'); box.textContent = ''; for (const i of ICONS) button(box, i, me.avatar === i, () => { me.avatar = i; profileChanged(); });
+  const sw = $('swatches'); if (sw) { sw.textContent = ''; for (const [name, c] of PLASTICS) { const b = button(sw, '', me.color.toLowerCase() === c, () => { me.color = c; profileChanged(); }); b.className = 'sw'; b.style.setProperty('--c', c); b.title = name; b.setAttribute('aria-label', 'Pawn colour ' + name); } }
 }
 function renderLobby() {
   const hostView = role === 'host';
