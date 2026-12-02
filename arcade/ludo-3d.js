@@ -9,12 +9,14 @@ function create(host, onPawn, onDie, onStep, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
   let renderer; try { renderer = new T.WebGLRenderer({ antialias: !low, alpha: true }); } catch (e) { return null; }
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 3)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.outputEncoding = T.sRGBEncoding;
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Ludo board'); host.appendChild(canvas);
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && opts.onLost) opts.onLost(); });
+  let lostTimer = 0;      /* a lost context usually comes back by itself: only give up on 3D if it does not */
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
+  canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
   scene.add(new T.HemisphereLight(0xffffff, 0x442211, .72));
-  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(matchMedia('(pointer: coarse)').matches ? 1024 : 2048, matchMedia('(pointer: coarse)').matches ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
   const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
   const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
 
@@ -102,7 +104,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     }
     if (v.rollSerial !== seen) { if (v.die && !v.jump) throwDie(v.die); else if (v.die) die.quaternion.setFromUnitVectors(new T.Vector3(...NORMAL[v.die]), new T.Vector3(0, 1, 0)); seen = v.rollSerial; }
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const f = !!host.dataset.fill; if (f !== fillMode) { fillMode = f; azimuth = 0; elevation = f && w < innerHeight ? 1.2 : 1.0; dist = f && w < innerHeight ? 17 : 18.5; } const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .86, innerHeight * .82)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const f = !!host.dataset.fill; if (f !== fillMode) { fillMode = f; azimuth = 0; elevation = f && w < innerHeight ? 1.2 : 1.0; dist = f && w < innerHeight ? 17 : 18.5; } const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .86, innerHeight * .82)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ camera.aspect = w / h; camera.fov = w / h < 1.1 ? 43 : 36; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
   const ray = new T.Raycaster(), points = new Map(); let moved = 0, pinch = 0;
   canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} points.set(e.pointerId, [e.clientX, e.clientY]); if (points.size === 1) moved = 0; pinch = 0; });
