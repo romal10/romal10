@@ -1,0 +1,157 @@
+/* Mobile layer for Chess and Ludo: phone-sized layout, full-screen board, dice screen, celebrations. */
+html{-webkit-text-size-adjust:100%}
+button,.chip,select,.cell,.pawn,#die{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board,#stage,.flat,#board-wrap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fsbtn{position:absolute;top:8px;right:8px;z-index:8;width:44px;height:44px;padding:0;border-radius:14px;font-size:22px;line-height:1;background:#000000b0;display:grid;place-items:center}
+.fsbtn.inline{position:static;width:auto;height:auto;padding:8px 16px;border-radius:999px;font-size:inherit}
+details.more{margin-top:10px;border:1px solid var(--line,#ffffff30);border-radius:16px;padding:0 12px;background:#0000002e}
+details.more>summary{cursor:pointer;padding:12px 2px;font-weight:700;list-style:none}details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"▾";float:right;transition:transform .2s}details.more[open]>summary::after{transform:rotate(180deg)}
+details.more>*:not(summary){margin-bottom:10px}
+
+/* ---------- tablets and phones ---------- */
+@media(max-width:860px){
+  header,main,footer{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  header{padding-top:max(10px,env(safe-area-inset-top))}
+  header nav.row{width:100%;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;flex-wrap:nowrap}header nav::-webkit-scrollbar{display:none}
+  header nav>*{flex:none}
+  button,select,input,.chip{min-height:44px}
+  input[type=checkbox]{min-height:0;width:26px;height:26px}
+  .panel{border-radius:18px;padding:14px}
+  .seat input[type=text]{min-width:0}.rule div{min-width:0}
+  dialog{max-height:88dvh;overflow:auto;width:calc(100vw - 24px)}
+  #board-wrap{margin:50px 0}
+  .brow{grid-template-columns:auto minmax(50px,90px) 1fr;grid-template-areas:"f n t" ". s s"}
+  .brow>.face{grid-area:f}.brow>b{grid-area:n}.brow>.track{grid-area:t}.brow>small{grid-area:s}
+  #log{height:220px}
+  .pbar{width:100%}
+  #board{width:min(100%,calc(100dvh - 300px))}
+  .panel.chat,#chatbox{scroll-margin-bottom:80px}
+}
+@media(max-width:560px){h1{font-size:30px}header p{font-size:14px}.layout{gap:10px}main{padding-top:6px}}
+
+/* ---------- chat as a slide-up sheet on phones ---------- */
+#chatfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;width:56px;height:56px;border-radius:50%;padding:0;font-size:26px;background:linear-gradient(135deg,#ffd36e,#ff6a3d);color:#1c0b05;border:0;box-shadow:0 8px 24px #000a;display:none}
+#chatfab .dot{position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;background:#2fbf71;border:2px solid #fff}
+@media(max-width:860px){
+  body.hasChat #chatfab{display:grid;place-items:center}
+  body.hasChat #chatbox,body.hasChat aside.chat{position:fixed!important;left:0;right:0;bottom:0;top:auto;z-index:80;max-height:72dvh;overflow:auto;margin:0;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s cubic-bezier(.3,1.1,.5,1);background:#1a0c0cf2;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  body.hasChat.chatOpen #chatbox,body.hasChat.chatOpen aside.chat{transform:none}
+  body.hasChat #chatbox[hidden]{display:block!important}
+  #chatshade{position:fixed;inset:0;z-index:75;background:#0007;display:none}body.chatOpen #chatshade{display:block}
+}
+
+/* ================= LUDO: dice screen ================= */
+.dsheet{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));
+  background:radial-gradient(120% 80% at 50% 38%,color-mix(in srgb,var(--tc,#ffd36e) 55%,#000) 0%,#12090a 70%);animation:sheetin .4s cubic-bezier(.3,1.2,.5,1);overflow:hidden;text-align:center}
+.dsheet[hidden]{display:none}
+.dsheet.out{animation:sheetout .35s ease forwards}
+@keyframes sheetin{from{opacity:0;transform:scale(1.08)}}@keyframes sheetout{to{opacity:0;transform:scale(.94)}}
+.dsheet::before{content:"";position:absolute;left:50%;top:44%;width:140vmax;height:140vmax;margin:-70vmax;background:repeating-conic-gradient(#ffffff14 0 10deg,#0000 10deg 20deg);animation:rays 28s linear infinite;pointer-events:none;mask:radial-gradient(circle,#000 0,#0000 40%)}
+@keyframes rays{to{transform:rotate(360deg)}}
+.dwho{position:relative;display:flex;align-items:center;gap:12px;padding:8px 20px 8px 10px;border-radius:99px;background:#000000a0;border:3px solid var(--tc,#fff);box-shadow:0 0 28px var(--tc,#fff);max-width:92vw}
+.dwho .face{width:52px;height:52px;border-color:var(--tc,#fff)}.dwho b{display:block;font-size:22px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}.dwho small{display:block;color:var(--soft);font-size:14px}
+.dstage{position:relative;width:min(62vw,300px,34dvh);aspect-ratio:1;display:grid;place-items:center;perspective:900px;cursor:pointer}
+.dscene{width:46%;aspect-ratio:1;transform-style:preserve-3d}
+.dscene.idle{animation:dfloat 2.2s ease-in-out infinite}@keyframes dfloat{50%{transform:translateY(-12px)}}
+.tilt{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-32deg)}
+.cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:none}
+.cube.loop{animation:cubeloop .55s linear infinite}@keyframes cubeloop{to{transform:rotateX(360deg) rotateY(540deg) rotateZ(180deg)}}
+.cube .f{position:absolute;inset:0;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;background:radial-gradient(circle at 30% 25%,#fff,var(--die,#fffaf0) 45%,color-mix(in srgb,var(--die,#fffaf0) 80%,#000));box-shadow:inset 0 0 0 2px #00000022,inset 0 -8px 16px #0000002e;backface-visibility:hidden}
+.cube .f i{place-self:center;width:72%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--pip,#2a0f14) 60%,#555),var(--pip,#2a0f14));box-shadow:inset 0 3px 5px #0009,0 1px 0 #ffffff55}
+.cube .f i.off{visibility:hidden}
+.cube .f1{transform:translateZ(var(--h))}.cube .f6{transform:rotateY(180deg) translateZ(var(--h))}
+.cube .f2{transform:rotateY(90deg) translateZ(var(--h))}.cube .f5{transform:rotateY(-90deg) translateZ(var(--h))}
+.cube .f3{transform:rotateX(90deg) translateZ(var(--h))}.cube .f4{transform:rotateX(-90deg) translateZ(var(--h))}
+.dshadow{position:absolute;left:50%;bottom:6%;width:46%;height:10%;margin-left:-23%;border-radius:50%;background:radial-gradient(#000c,#0000 70%);transition:transform .2s}
+.dscene.hop{animation:dhop 1.15s cubic-bezier(.3,.2,.5,1)}@keyframes dhop{0%{transform:translateY(0) scale(1)}28%{transform:translateY(-34%) scale(1.25)}52%{transform:translateY(0) scale(1)}68%{transform:translateY(-12%)}84%{transform:translateY(0)}92%{transform:translateY(-3%)}100%{transform:none}}
+.dsheet.six .dstage{animation:sixshake .5s ease .1s 2}@keyframes sixshake{25%{transform:translateX(-8px) rotate(-2deg)}75%{transform:translateX(8px) rotate(2deg)}}
+.dmsg{position:relative;min-height:2.6em;font-size:clamp(20px,5.5vw,28px);font-weight:800;text-shadow:0 2px 12px #000a}
+.dmsg small{display:block;font-weight:500;font-size:15px;color:var(--soft);text-shadow:none}
+.dgo{position:relative;font-size:22px;padding:16px 44px;min-height:60px;box-shadow:0 0 36px var(--tc,#ffd36e);animation:wiggle 1s ease-in-out infinite}
+.dgo[disabled]{animation:none;box-shadow:none}
+.dpeek{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;font-size:14px;min-height:40px;padding:6px 14px}
+.dmini{position:relative;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+.dmini span{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:#00000080;border:2px solid var(--c);font-size:13px}
+.dmini .face{width:26px;height:26px;font-size:15px;border-width:2px;border-color:var(--c)}
+/* SIX */
+.sixword{position:absolute;left:50%;top:15%;z-index:5;font-size:clamp(70px,24vw,150px);font-weight:900;letter-spacing:-4px;transform:translate(-50%,-50%);pointer-events:none;
+  background:linear-gradient(180deg,#fff7c2,#ffd36e 45%,#ff6a3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #7a1d05) drop-shadow(0 0 24px #ffb35c);animation:sixpop 1.9s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes sixpop{0%{transform:translate(-50%,-50%) scale(0) rotate(-20deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25) rotate(4deg);opacity:1}40%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}85%{opacity:1}100%{transform:translate(-50%,-62%) scale(1.05);opacity:0}}
+.sixring{position:absolute;left:50%;top:44%;width:40vmin;height:40vmin;margin:-20vmin;border-radius:50%;border:6px solid #ffd36e;pointer-events:none;animation:ring 1s ease-out forwards}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(2.6);opacity:0}}
+.sixtoast{position:fixed;left:50%;top:max(80px,calc(env(safe-area-inset-top) + 70px));z-index:66;transform:translateX(-50%);padding:10px 24px;border-radius:99px;font-size:26px;font-weight:900;color:#2a0f05;background:linear-gradient(90deg,#ffd36e,#ff6a3d);box-shadow:0 8px 30px #000a,0 0 30px #ffb35c;animation:toast 1.8s ease forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-30px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}25%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+/* little die that shows other players' rolls */
+.mdie{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));z-index:45;transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:6px 18px 6px 12px;border-radius:99px;background:#000000d0;border:3px solid var(--tc,#fff);font-weight:700;box-shadow:0 8px 24px #000a}
+.mdie.show{display:flex;animation:toastin .35s cubic-bezier(.3,1.6,.5,1)}@keyframes toastin{from{opacity:0;transform:translate(-50%,24px) scale(.7)}}
+.mdie .dstage{width:56px;height:56px;perspective:300px;cursor:default}.mdie .dscene{width:70%}
+body:not(.mfull) .mdie{bottom:calc(20px + env(safe-area-inset-bottom))}
+
+/* ================= full-screen board (Ludo and Chess) ================= */
+body.mfull{overflow:hidden;overscroll-behavior:none}
+body.mfull header,body.mfull footer,body.mfull #lobby,body.mfull #sun{display:none!important}
+.mhud,.mdock{position:fixed;left:0;right:0;z-index:35;display:none;align-items:center;gap:8px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+body.mfull .mhud,body.mfull .mdock{display:flex}
+.mhud{top:0;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.mhud::-webkit-scrollbar{display:none}
+.mhud>.mchip:first-child{margin-left:auto}.mhud>.mchip:last-child{margin-right:auto}
+.mchip{flex:none;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:99px;background:#000000a8;border:3px solid var(--c,#fff);font-size:14px;line-height:1.15;opacity:.85;transition:transform .3s,opacity .3s,box-shadow .3s}
+.mchip .face{width:34px;height:34px;font-size:20px;border-width:2px;border-color:var(--c)}.mchip b{display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mchip small{display:block;color:var(--soft);font-size:11px}
+.mchip.now{opacity:1;transform:scale(1.08);box-shadow:0 0 0 2px #fff,0 0 22px 3px var(--c);animation:nowpulse .8s ease-in-out infinite alternate}
+.mdock{bottom:0;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000000b0 40%);justify-content:space-between;min-height:84px}
+.mdock .mid{flex:1;display:flex;gap:8px;justify-content:center;align-items:center;overflow-x:auto;scrollbar-width:none;min-width:0}.mdock .mid::-webkit-scrollbar{display:none}
+.mdock .mid>*{flex:none}
+.mdock button{min-height:52px;min-width:52px;border-radius:18px;font-size:16px}
+.mdock .mdierow{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.mdock .pawnb{border-width:3px;border-color:var(--c);padding:6px 14px;line-height:1.2;text-align:left}.mdock .pawnb small{display:block;font-size:11px;font-weight:500;opacity:.8}.mdock .pawnb.best{box-shadow:0 0 0 3px #2fbf71}
+.mdock .bigroll{font-size:20px;padding:10px 30px;animation:wiggle 1s ease-in-out infinite;box-shadow:0 0 30px var(--c,#ffd36e)}
+.mdock .cubebtn{width:54px;height:54px;border-radius:12px;position:relative}
+.mdock .miniface{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:26px;font-weight:900;background:var(--die,#fffaf0);color:var(--pip,#2a0f14);border:2px solid #0004;box-shadow:inset 0 -4px 6px #0003}
+body.mfull #game>.panel:first-child{position:fixed;inset:0;z-index:30;border-radius:0;border:0;padding:0;margin:0;background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3));backdrop-filter:none;display:block;overflow:hidden}
+body.mfull #game>.panel:first-child>*:not(#board-wrap){display:none!important}
+body.mfull #game>#progress{display:none}
+body.mfull #board-wrap{position:absolute;inset:calc(58px + env(safe-area-inset-top)) 0 calc(88px + env(safe-area-inset-bottom)) 0;margin:0;border-radius:0}
+body.mfull #board-wrap.on{box-shadow:none}
+body.mfull #stage{position:absolute!important;inset:0;touch-action:none}
+body.mfull #stage canvas{margin:0;border-radius:0}
+body.mfull #tags{display:none}
+body.mfull .flat{position:absolute;inset:0;margin:auto;width:min(100vw,calc(100dvh - 160px));height:auto;max-height:100%}
+body.mfull .fsbtn{display:none}
+body.mfull #chatbox:not(.open){display:none}
+body.mfull .nametag{display:none}
+@media(orientation:landscape) and (max-height:520px){
+  body.mfull .mhud{top:0;bottom:0;right:auto;left:0;width:122px;flex-direction:column;justify-content:center;overflow-y:auto;overflow-x:hidden}
+  body.mfull .mhud .mchip b{max-width:70px}
+  body.mfull .mdock{top:0;bottom:0;left:auto;right:0;width:128px;flex-direction:column;background:linear-gradient(90deg,#0000,#000000b0 40%);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px 14px}
+  body.mfull .mdock .mid{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+  body.mfull #board-wrap{inset:0 128px 0 122px}
+  body.mfull .flat{width:min(100%,100dvh)}
+  .mdie{bottom:12px;left:50%}
+  .dsheet{flex-direction:row;flex-wrap:wrap;gap:8px 28px}
+  .dstage{width:min(40vh,200px)}
+}
+
+/* ================= CHESS: full-screen board ================= */
+body.mfull .layout>div>section.panel:first-child{position:fixed;inset:0;z-index:30;border-radius:0;border:0;margin:0;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));display:flex!important;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
+  background:linear-gradient(#2a0f14,#8a2e17 40%,#150a0c)}
+body.mfull .layout>div>section.panel:first-child>.lastq,body.mfull .layout>div>section.panel:first-child>#note3d,body.mfull .layout>div>section.panel:first-child>.helpbar button:last-child{display:none}
+body.mfull #views{margin:0;gap:6px}body.mfull #views .tip,body.mfull #views select,body.mfull #resetview{display:none}
+body.mfull #status{font-size:17px;min-height:0;margin:0!important}
+body.mfull .layout>div>section.panel:first-child .pbar{width:min(100%,calc(100dvh - 230px));margin:0}
+body.mfull .layout>div>section.panel:first-child #board{width:min(100%,calc(100dvh - 250px));margin:0;flex:none}
+body.mfull .layout>div>section.panel:first-child #stage{flex:1;min-height:0;width:100%;margin:0;position:relative}
+body.mfull .layout>div>section.panel:first-child .helpbar{margin:0}
+body.mfull #analysis,body.mfull .layout>.panel.chat,body.mfull #chatbox:not(.open){display:none!important}
+body.mfull .layout>div>section.panel:first-child #fsrow{display:flex}
+#fsrow{display:flex;justify-content:center;gap:8px;margin-top:8px}
+body.mfull #fsrow{margin:0}
+/* 2D chess: pieces glide, captured pieces fly off, check shakes */
+.cell .piece{will-change:transform}
+.cell.check .piece{animation:shake .5s ease 2}@keyframes shake{25%{transform:translateX(-6%) rotate(-6deg)}75%{transform:translateX(6%) rotate(6deg)}}
+.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;display:grid;place-items:center;font-family:"Apple Symbols","Segoe UI Symbol","DejaVu Sans",serif;line-height:1}
+.landring{position:fixed;z-index:49;pointer-events:none;border-radius:50%;border:4px solid #ffd36e;animation:land .6s ease-out forwards}@keyframes land{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
+.turnflash{animation:tflash .8s ease}@keyframes tflash{30%{box-shadow:0 0 40px 8px #ffb35c;transform:scale(1.03)}}
+/* flat Ludo pawns */
+.pawn.hop circle:nth-child(2){animation:pawnhop .16s ease}@keyframes pawnhop{50%{transform:scale(1.35) translateY(-.15px)}}
+.ripple{transform-origin:center;transform-box:fill-box;animation:rip .6s ease-out forwards}@keyframes rip{from{transform:scale(.5);opacity:1}to{transform:scale(3);opacity:0}}
+.flat{filter:drop-shadow(0 12px 22px #000a)}

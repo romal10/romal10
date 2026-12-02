@@ -334,6 +334,14 @@ function renderGame() {
     if (g.winner >= 0 && last.winner < 0) celebrate(g);
   }
   last = { id: gameId, roll: room.rollSerial, hits: g.captures.reduce((a, b) => a + b), turn: p, winner: g.winner };
+  if (window.LudoMobile) window.LudoMobile.update({
+    gameId, turn: p, pieces: g.pieces, die: g.die, rollSerial: room.rollSerial, jump, mine, can, winner: g.winner, paused, forfeited: L.forfeited(g),
+    name: s.name, avatar: s.avatar, color: s.color, you: isMine(p) && room.mode !== 'local', again: g.die === 0 && g.last === 6 && g.rules.sixAgain, tries: g.tries, lastStep: g.last,
+    dieBg: look.die, diePip: look.pip, mute: !!look.mute, tipBest: tip ? tip.best : -1, faceNode,
+    wait: paused ? 'Paused' : g.winner >= 0 ? 'Game over' : (s.kind === 'cpu' ? s.name + ' is playing…' : 'Waiting for ' + s.name + '…'),
+    seats: g.seats.map(q => ({ q, name: room.seats[q].name, avatar: room.seats[q].avatar, color: room.seats[q].color, pct: pct(g, q), home: homeCount(g, q), now: g.winner < 0 && q === p })),
+    roll: () => act('roll'), choose: i => act('move', i)
+  });
 }
 function celebrate(g) {
   record(g); const w = room.seats[g.winner];
@@ -344,7 +352,7 @@ function render() {
   const playing = room.phase === 'play'; $('lobby').hidden = playing; $('game').hidden = !playing;
   const chat = room.mode === 'online'; $('chatbox').hidden = !chat; document.querySelector('main').classList.toggle('chatting', chat);
   const to = $('to'), keep = to.value; to.textContent = ''; to.add(new Option('Everyone', '-1')); room.seats.forEach((s, p) => { if (p !== mySeat && (s.kind === 'guest' || s.kind === 'host') && active().includes(p)) to.add(new Option('🔒 ' + s.name, p)); }); to.value = [...to.options].some(o => o.value === keep) ? keep : '-1';
-  if (playing) renderGame(); else { last = null; clearTags(); renderLobby(); }
+  if (playing) renderGame(); else { last = null; clearTags(); renderLobby(); if (window.LudoMobile) window.LudoMobile.leave(); }
 }
 
 /* ---------- wiring ---------- */

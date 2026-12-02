@@ -32,5 +32,19 @@ function party(colors) {
     if (age < 7000) requestAnimationFrame(frame); else c.remove();
   })(start);
 }
-window.LudoFX = { play: n => SOUNDS[n] && SOUNDS[n](), party, mute(v) { muted = v; }, unlock: audio };
+/* a quick burst of confetti from one point (used for sixes), with a buzz on phones */
+function burst(x, y, colors, n) {
+  buzz([40, 40, 90]);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90'; document.body.appendChild(c);
+  const dpr = Math.min(devicePixelRatio || 1, 2), g = c.getContext('2d'); c.width = innerWidth * dpr; c.height = innerHeight * dpr; g.scale(dpr, dpr);
+  const bits = []; for (let i = 0; i < (n || 90); i++) { const a = Math.random() * 6.283, s = 3 + Math.random() * 9; bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, w: 6 + Math.random() * 8, c: colors[i % colors.length], a: Math.random() * 6, spin: (Math.random() - .5) * .4 }); }
+  const t0 = performance.now(); (function frame(now) {
+    const age = now - t0; g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .25; b.vx *= .985; b.a += b.spin; g.globalAlpha = Math.max(0, 1 - age / 2200); g.fillStyle = b.c; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-b.w / 2, -b.w / 4, b.w, b.w / 2); g.restore(); }
+    if (age < 2200) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+}
+function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) {} }
+window.LudoFX = { burst, buzz, play: n => SOUNDS[n] && SOUNDS[n](), party, mute(v) { muted = v; }, unlock: audio };
 })();
