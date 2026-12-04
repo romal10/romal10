@@ -288,7 +288,7 @@ function renderHelp(g, tip, mine) {
 }
 function renderTurn(g, p, s, mine, can) {
   const b = $('turn'), w = g.winner >= 0 ? room.seats[g.winner] : s, you = isMine(p) && room.mode !== 'local', cpu = s.kind === 'cpu';
-  b.style.setProperty('--tc', w.color); b.classList.toggle('mine', mine && g.winner < 0); b.classList.toggle('over', g.winner >= 0);
+  b.style.setProperty('--tc', w.color); b.classList.toggle('mine', mine && g.winner < 0); b.classList.toggle('over', g.winner >= 0); b.classList.toggle('you', you && g.winner < 0);
   $('board-wrap').style.setProperty('--tc', w.color); $('board-wrap').classList.toggle('on', g.winner < 0 && !room.paused);
   $('turnface').replaceWith(Object.assign(faceNode(w.avatar), { id: 'turnface' })); $('turnface').style.borderColor = w.color;
   $('turnname').textContent = g.winner >= 0 ? '🏆 ' + w.name + ' wins!' : you ? '▶ Your turn, ' + s.name + '!' : '▶ ' + s.name + "'s turn";
@@ -331,7 +331,7 @@ function renderGame() {
     if (!view) view = window.Ludo2D.create($('stage'), ...hooks); }
   $('viewmode').hidden = !window.THREE && !look.flat; $('viewmode').textContent = look.flat ? '3D view' : '2D view'; $('cam').hidden = $('topcam').hidden = !!look.flat; $('note3d').textContent = look.flat ? note3d : '';
   const jump = fresh || !last || last.id !== gameId;
-  if (view) { view.resize(); view.update({ seats: g.seats, pieces: g.pieces, turn: g.winner >= 0 ? -1 : p, can, die: g.last, rollSerial: room.rollSerial, jump, colors: room.seats.map(x => x.color), players: room.seats.map((x, k) => g.seats.includes(k) ? x : null), wood: look.wood, dieBg: look.die, diePip: look.pip, style: look.anim }); }
+  if (view) { view.resize(); view.update({ mine: room.mode === 'local' ? [] : [0, 1, 2, 3].map(isMine), seats: g.seats, pieces: g.pieces, turn: g.winner >= 0 ? -1 : p, can, die: g.last, rollSerial: room.rollSerial, jump, colors: room.seats.map(x => x.color), players: room.seats.map((x, k) => g.seats.includes(k) ? x : null), wood: look.wood, dieBg: look.die, diePip: look.pip, style: look.anim }); }
   const die = $('die'), paused = !!room.paused; die.disabled = paused ? role !== 'host' : !(mine && !g.die); die.classList.toggle('ready', !die.disabled); die.textContent = paused ? '▶ Continue' : g.die ? '🎲 ' + g.die : '🎲 Roll';
   const who = isMine(p) && room.mode !== 'local' ? 'Your turn' : s.name + "'s turn";
   $('status').textContent = notice || (paused ? (role === 'host' ? (room.mode === 'online' ? 'Paused. Send the link again, then press Continue.' : 'Paused. Press Continue.') : 'Paused. Waiting for the creator.') : g.winner >= 0 ? '🏆 ' + room.seats[g.winner].name + ' wins!' : g.die ? s.name + ' rolled ' + g.die + (L.forfeited(g) ? ': third six, turn lost' : !L.moves(g).length ? ': no move' : mine ? ': pick a glowing pawn' : '') : who + (g.tries ? ' · try ' + (g.tries + 1) + ' of 3' : '') + (s.kind === 'cpu' ? ' 🤖' : ''));

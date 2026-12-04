@@ -77,13 +77,13 @@ function create(host, onPawn, onDie, onStep, opts) {
   host.style.position = 'relative';
   const badgeAt = [[-3.25, -6.3], [3.25, -6.3], [3.25, 6.5], [-3.25, 6.5]];
   const badges = [0,1,2,3].map(() => { const b = document.createElement('div'); b.className = 'badge3d'; b.style.cssText = 'position:absolute;left:0;top:0;display:none;align-items:center;gap:6px;padding:3px 12px 3px 4px;border-radius:99px;font:700 14px -apple-system,sans-serif;color:#fff;border:3px solid;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 4px 12px #0008;max-width:160px'; host.appendChild(b); return b; });
-  function badge(p, who, color, active) {
+  function badge(p, who, color, active, mine) {
     const b = badges[p]; if (!who) { b.style.display = 'none'; return; } b.style.display = 'flex';
-    const key = who.name + '|' + who.avatar.length + '|' + color + '|' + active; if (b.dataset.key === key) return; b.dataset.key = key;
+    const key = who.name + '|' + who.avatar.length + '|' + color + '|' + active + '|' + mine; if (b.dataset.key === key) return; b.dataset.key = key;
     b.style.background = active ? color : '#160b0be8'; b.style.borderColor = active ? '#fff' : color; b.textContent = '';
     const face = document.createElement('span'); face.style.cssText = 'width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:20px;background:#ffffff30;flex:none';
     if (who.avatar.startsWith('data:image/jpeg;base64,')) { const im = new Image(); im.src = who.avatar; im.alt = ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; face.appendChild(im); } else face.textContent = who.avatar;
-    const name = document.createElement('span'); name.textContent = who.name.slice(0, 14); name.style.cssText = 'overflow:hidden;text-overflow:ellipsis'; b.append(face, name);
+    const name = document.createElement('span'); name.textContent = who.name.slice(0, 14); name.style.cssText = 'overflow:hidden;text-overflow:ellipsis'; b.append(face, name); if (mine) { const y = document.createElement('span'); y.textContent = active ? 'YOUR TURN' : 'YOU'; y.style.cssText = 'flex:none;font-size:11px;letter-spacing:.6px;padding:3px 8px;border-radius:99px;background:' + (active ? '#fff' : color) + ';color:' + (active ? '#160b0b' : '#fff') + ';border:2px solid ' + (active ? color : '#fff'); b.append(y); } b.style.animation = mine && active ? 'ludoyou .8s ease-in-out infinite alternate' : ''; b.style.fontSize = mine ? '16px' : '14px';
   }
   const pin = new T.Vector3();
   function placeBadges() { const w = canvas.clientWidth, h = canvas.clientHeight; badges.forEach((b, p) => { if (b.style.display === 'none') return; pin.set(badgeAt[p][0], .2, badgeAt[p][1]).project(camera); b.style.left = (pin.x + 1) / 2 * w + 'px'; b.style.top = (1 - pin.y) / 2 * h + 'px'; }); }
@@ -101,7 +101,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     if (key !== look) { look = key; paintBoard(v.colors, v.wood); dieColors(v.dieBg, v.diePip); pawns.forEach((a, p) => a.forEach((g, i) => g.userData.material.color.copy(plastic(v.colors[p], i)))); }
     style = v.style;
     for (let p = 0; p < 4; p++) {
-      badge(p, v.players[p], v.colors[p], v.turn === p);
+      badge(p, v.players[p], v.colors[p], v.turn === p, !!(v.mine && v.mine[p]));
       for (let i = 0; i < 4; i++) {
         const g = pawns[p][i], u = g.userData, prog = v.pieces[p][i]; g.visible = v.seats.includes(p);
         u.ring.visible = v.turn === p && v.can.includes(i);
