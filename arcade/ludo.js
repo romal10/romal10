@@ -197,7 +197,7 @@ function goodRoom(r) {
 }
 function join(id) {
   if (!window.Peer || !/^mrx-[a-z0-9]{12}$/.test(id)) { notice = 'This invite link is not valid.'; return render(); }
-  notice = 'Connecting to the table…'; render(); peer = new window.Peer();
+  peer = new window.Peer(); notice = 'Connecting to the table…'; render();
   peer.on('error', () => { notice = 'Could not reach that table. Ask for a new link.'; render(); });
   peer.on('open', () => {
     hostConn = peer.connect(id, { reliable: true });
@@ -409,5 +409,5 @@ $('tagreset').addEventListener('click', () => Social.resetTags('ludo.tag.'));
 window.addEventListener('hashchange', () => location.reload());
 window.__ludo = { room: () => room };
 store('profile', me); applyLook(); room = newRoom(invite ? 'online' : 'romax'); renderMe();
-if (invite) { room.mode = 'online'; render(); Invite.ask({ game: 'Ludo Royale', emoji: '🎲', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); renderMe(); if (window.AppKit) AppKit.allow(); join(invite); }); } else { render(); if (!load('seenHelp', false) && !(window.Mobile && Mobile.mobile())) { store('seenHelp', true); $('how').showModal(); } }
+if (invite) { room.mode = 'online'; render(); Invite.ask({ game: 'Ludo Royale', emoji: '🎲', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); renderMe(); if (window.AppKit) AppKit.allow({ install: false }); join(invite); }); } else { render(); if (!load('seenHelp', false) && !(window.Mobile && Mobile.mobile())) { store('seenHelp', true); $('how').showModal(); } }
 })();
