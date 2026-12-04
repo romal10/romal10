@@ -26,7 +26,7 @@ let gid = games[params.get('game')] ? params.get('game') : 'chess';
 let mode = 'cpu', role = params.get('room') ? 'guest' : null, hostSide = 0, gameId = rid(8), level = 1;
 let three = null, threeFor = '', note3d = '', use3d = (function () { try { localStorage.removeItem('arcade.view'); } catch (e) {} return true; })();   /* 3D always starts first; the 2D button only lasts for this visit */
 let lostN = 0, retries = 0;
-let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null, friend = null, net = null, announced = '', lastTalk = 0;
+let hist = [], state, selected = -1, peer = null, conn = null, timer = 0, notice = '', prev = null, friend = null, net = null, announced = '', lastTalk = 0, lastChatAt = 0;
 const G = () => games[gid];
 
 /* ---------- 3D ---------- */
@@ -352,7 +352,7 @@ function say(name, text, avatar) {
   $('log').appendChild(li); while ($('log').children.length > 80) $('log').firstChild.remove(); $('log').scrollTop = 1e9;
 }
 function incoming(d, who) {
-  if (Date.now() - lastTalk < (d.t === 'react' ? 100 : 350)) return; lastTalk = Date.now();
+  const gap = d.t === 'react' ? 100 : 350, lt = d.t === 'react' ? lastTalk : lastChatAt; if (Date.now() - lt < gap) return; if (d.t === 'react') lastTalk = Date.now(); else lastChatAt = Date.now();
   if (d.t === 'react' && REACTS.includes(d.e)) { const n = window.Reactions.burst(d.e, { name: who.name, avatar: who.avatar, color: '#ffd36e' }); if (n === 1) say(who.name, d.e, who.avatar); FX.play('chat'); }
   else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); window.Reactions.toast({ name: who.name, avatar: who.avatar, color: '#ffd36e' }, d.text); FX.play('chat'); }
 }

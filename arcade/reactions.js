@@ -3,7 +3,7 @@
 'use strict';
 const LIST = ['👍', '❤️', '🔥', '😂', '👏', '😮', '🎉', '🥳', '😍', '💯', '🍀', '😡', '🐌'];
 const css = `
-#rxlayer{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+#rxlayer{position:fixed;inset:0;pointer-events:none;z-index:1000;overflow:hidden}
 .rx{position:absolute;bottom:-90px;display:flex;flex-direction:column;align-items:center;gap:4px;animation:rxup var(--d,3s) cubic-bezier(.25,.6,.4,1) forwards;will-change:transform,opacity}
 .rx .e{font-size:var(--s,54px);line-height:1;filter:drop-shadow(0 6px 10px #0008);animation:rxwob .9s ease-in-out infinite alternate}
 .rx .w{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;border-radius:99px;background:#000b;border:2px solid var(--c,#fff);font:700 12px/1.3 -apple-system,"Segoe UI",sans-serif;color:#fff;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -18,12 +18,12 @@ const css = `
 .rxconf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:rxfall var(--d,2.4s) linear forwards}@keyframes rxfall{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
 .rxpop{position:absolute;left:50%;top:34%;translate:-50% 0;white-space:nowrap;font:900 clamp(30px,9vw,64px)/1.1 -apple-system,"Segoe UI",sans-serif;color:#fff;padding:6px 22px;border-radius:24px;background:#000a;border:3px solid var(--c,#ffd36e);text-shadow:0 0 22px var(--c,#ffd36e);animation:rxpop 1.6s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes rxpop{0%{transform:scale(.2) rotate(-10deg);opacity:0}18%{transform:scale(1.15) rotate(3deg);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:translateY(-40px) scale(.95);opacity:0}}
-#rxtoast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));translate:-50% 0;z-index:96;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,420px)}
+#rxtoast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));translate:-50% 0;z-index:1001;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,420px)}
 #rxtoast div{display:flex;gap:8px;align-items:center;padding:7px 14px 7px 8px;border-radius:18px;background:#000c;border:2px solid var(--c,#fff);color:#fff;font:600 15px/1.3 -apple-system,"Segoe UI",sans-serif;animation:rxtoast 4.2s ease forwards;max-width:100%;overflow-wrap:anywhere}
 #rxtoast div b{color:var(--c,#ffd36e);margin-right:4px}
 #rxtoast i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px;background:#ffffff30;overflow:hidden;flex:none}#rxtoast i img{width:100%;height:100%;object-fit:cover}
 @keyframes rxtoast{0%{transform:translateY(-16px) scale(.9);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}100%{transform:translateY(-10px);opacity:0}}
-#rxdock{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));z-index:71;display:flex;align-items:center;gap:8px}
+#rxdock{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));z-index:960;display:flex;align-items:center;gap:8px}
 body.mfull #rxdock{bottom:calc(112px + env(safe-area-inset-bottom))}
 #rxdock button{width:50px;height:50px;padding:0;border-radius:50%;font-size:24px;border:2px solid #fff6;background:#000a;box-shadow:0 6px 18px #000a;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #rxfab{background:linear-gradient(135deg,#ff6a9a,#ff3d5e)!important;border-color:#fff!important}#rxfab.hold{animation:rxhold .25s ease infinite alternate}@keyframes rxhold{to{transform:scale(1.18)}}
