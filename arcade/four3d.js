@@ -102,7 +102,7 @@ function create(host, onSquare, opts) {
     ghost.visible = canPlay && hover >= 0 && !win; if (ghost.visible) { ghost.position.set(cx(hover), 7.1 + Math.sin(now / 240) * .08, 0); const col = turn ? RED : GOLD; ghost.traverse(o => { if (o.isMesh) o.material.color.copy(S.lin(T, col)); }); }
     arrow.visible = hint >= 0 && canPlay && !win; if (arrow.visible) { arrow.position.set(cx(hint), 7.2 + Math.abs(Math.sin(now / 260)) * .35, 0); }
     lastRing.visible = lastSq >= 0 && !!discs[lastSq] && !falling.length; if (lastRing.visible) { lastRing.position.set(cx(lastSq % COLS), cy(Math.floor(lastSq / COLS)), .32); lastRing.material.opacity = .45 + pulse * .4; }
-    const fit = Math.max(1, 4.9 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 14.2), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (4.5 * Math.cos(elevation) + 1.2 * Math.sin(elevation)) * 1.12 / tv * (dist / 14.2)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
+    const fit = Math.max(1, (host.dataset.fill ? 4.45 : 4.9) / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 14.2), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (4.5 * Math.cos(elevation) + 1.2 * Math.sin(elevation)) * 1.12 / tv * (dist / 14.2)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
     camera.position.set(Math.sin(azimuth) * r, 3.6 + Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, 3.75, 0);
     renderer.render(scene, camera);
   })(before);
