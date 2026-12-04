@@ -108,7 +108,7 @@ function create(host, onSquare, opts) {
   const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
     if (host.dataset.fill) {   /* full-screen board: fill the width of the screen, tipped up so it reads big and square */
-      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, Df = Math.max(4.8 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef);
+      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, Df = Math.max(4.28 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef);
       camera.position.set(Math.sin(azimuth) * rf, Math.sin(Ef) * Df, Math.cos(azimuth) * rf); camera.lookAt(0, -.1, 0); return;
     }
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
