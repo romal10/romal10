@@ -11,7 +11,8 @@ const NAMEOF = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'SIX!'
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const S = { mode: 'overview', force: '', gameId: '', serial: -1, phase: 'closed', busyUntil: 0, dismissed: '', timers: [], ctx: null, dockSig: '', hudSig: '', hold: 0, lastDie: 0, otherTimer: 0, wasMine: false, pieces: '' };
-try { S.mode = localStorage.getItem('ludo.mview') === 'overview' ? 'overview' : 'board'; } catch (e) {}
+S.dice = 'board';      /* 'board' = roll with the die on the board (standard); 'sheet' = the big dice screen */
+try { S.mode = localStorage.getItem('ludo.mview2') === 'overview' ? 'overview' : 'board'; S.dice = localStorage.getItem('ludo.dice') === 'sheet' ? 'sheet' : 'board'; } catch (e) {}      /* a new key: everybody starts on the board again */
 
 /* ---------- a CSS-3D die: used on the dice screen and, smaller, for other players' rolls ---------- */
 function makeCube(extraClass) {
@@ -42,7 +43,8 @@ function colours(node, ctx) { node.style.setProperty('--die', ctx.dieBg || '#fff
 const sheet = el('div', 'dsheet'); sheet.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Your turn: roll the die');
 const who = el('div', 'dwho'), whoFace = el('span', 'face'), whoText = el('div'), whoName = el('b'), whoSub = el('small'); whoText.append(whoName, whoSub); who.append(whoFace, whoText);
 const big = makeCube(), msg = el('div', 'dmsg'), go = el('button', 'main big dgo', '🎲 Tap to roll'), mini = el('div', 'dmini'), peek = el('button', 'dpeek', '👁 See board');
-go.type = peek.type = 'button'; sheet.append(peek, who, big.stage, msg, go, mini); body.appendChild(sheet);
+const stay = el('button', 'dpeek dstay', '🎯 Always stay on board'); stay.type = 'button';
+go.type = peek.type = 'button'; sheet.append(peek, stay, who, big.stage, msg, go, mini); body.appendChild(sheet);
 
 /* other players' rolls */
 const chip = el('div', 'mdie'), small = makeCube(), chipText = el('span'); chip.append(small.stage, chipText); body.appendChild(chip); small.scene.classList.remove('idle');
@@ -61,7 +63,7 @@ function openSheet(c) {
   sheet.style.setProperty('--tc', c.color); colours(sheet, c); big.size(); big.show(5); big.idle(true);
   { const node = c.faceNode(c.avatar); who.querySelector('.face').replaceWith(node); node.style.borderColor = c.color; }
   readyText(c);
-  go.disabled = false; go.textContent = '🎲 Tap to roll'; go.hidden = false; peek.hidden = false;
+  go.disabled = false; go.textContent = '🎲 Tap to roll'; go.hidden = false; peek.hidden = false; stay.hidden = false;
   mini.textContent = ''; for (const q of c.seats) { const s = el('span'); s.style.setProperty('--c', q.color); s.append(c.faceNode(q.avatar), q.name.slice(0, 10) + ' ' + q.pct + '%'); mini.appendChild(s); }
   FX.buzz(30);
 }
@@ -79,16 +81,17 @@ function closeSheet(instant) {
 
 function startRoll() {
   const c = S.ctx; if (!c || S.phase !== 'ready' || !c.mine) return;
-  FX.unlock(); S.phase = 'rolling'; go.disabled = true; go.textContent = 'Rolling…'; peek.hidden = true; big.idle(false); big.loop(true); msg.textContent = 'Rolling…';
+  FX.unlock(); S.phase = 'rolling'; go.disabled = true; go.textContent = 'Rolling…'; peek.hidden = true; stay.hidden = true; big.idle(false); big.loop(true); msg.textContent = 'Rolling…';
   later(() => { if (S.phase === 'rolling') { big.loop(false); S.phase = 'ready'; openSheet(S.ctx || c); } }, 3500);   // the roll never arrived: start over
   c.roll();
 }
 go.addEventListener('click', startRoll); big.stage.addEventListener('click', startRoll);
+stay.addEventListener('click', () => { S.dice = 'board'; try { localStorage.setItem('ludo.dice', 'board'); } catch (e) {} S.dockSig = ''; closeSheet(); refresh(); });
 peek.addEventListener('click', () => { if (S.ctx) S.dismissed = key(S.ctx); closeSheet(); refresh(); });
 
 /* a roll has landed for the person holding the phone */
 function landMine(c) {
-  clearTimers(); S.phase = 'landed'; big.size(); big.idle(false); big.tumble(c.die, 1150); go.hidden = true; peek.hidden = true;
+  clearTimers(); S.phase = 'landed'; big.size(); big.idle(false); big.tumble(c.die, 1150); go.hidden = true; peek.hidden = true; stay.hidden = true;
   dock3.tumble(c.die, 900); later(() => { sheet.style.setProperty('--tc', VAL[c.die]); sheet.dataset.v = c.die; }, 700);
   const six = c.die === 6, can = c.can.length > 0, t = 1180;
   msg.textContent = 'Rolling…'; whoSub.textContent = '';
@@ -119,12 +122,12 @@ function landOther(c) {
 /* ---------- which screen is showing ---------- */
 const viewNow = () => !mobile() ? 'overview' : (S.force || S.mode);
 function applyView() { M0.setFull(viewNow() === 'board'); const b = $('fsbtn'); if (b) b.hidden = !mobile(); }
-function setMode(m) { S.mode = m; S.force = ''; try { localStorage.setItem('ludo.mview', m); } catch (e) {} applyView(); renderHud(); }
+function setMode(m) { S.mode = m; S.force = ''; try { localStorage.setItem('ludo.mview2', m); } catch (e) {} applyView(); renderHud(); }
 
 function refresh() {
   const c = S.ctx; if (!c) return;
   if (!mobile()) { closeSheet(true); chip.classList.remove('show'); hud.textContent = dock.textContent = ''; applyView(); return; }
-  const now = Date.now(), want = c.mine && !c.die && c.winner < 0 && !c.paused && now >= S.hold && S.dismissed !== key(c);
+  const now = Date.now(), want = S.dice === 'sheet' && c.mine && !c.die && c.winner < 0 && !c.paused && now >= S.hold && S.dismissed !== key(c);
   if (!sheet.hidden && S.phase !== 'closed') {
     if (now < S.busyUntil) { /* the roll is still being shown */ }
     else if (want && S.phase !== 'ready' && S.phase !== 'rolling') openSheet(c);
@@ -147,13 +150,13 @@ function renderHud() {
   }
   invite.hidden = !c.invite; invite.onclick = c.invite;
   /* bottom: the die lives here, with the pawn choices or the status beside it */
-  const ds = [c.mine, c.die, c.lastStep, c.can.join(), c.turn, c.winner, c.paused, S.phase, c.tipBest, c.pieces[c.turn].join(), c.name, c.mute, $('viewmode') && $('viewmode').textContent].join('|');
+  const ds = [c.mine, c.die, c.lastStep, c.can.join(), c.turn, c.winner, c.paused, S.phase, S.dice, c.tipBest, c.pieces[c.turn].join(), c.name, c.mute, $('viewmode') && $('viewmode').textContent].join('|');
   if (ds === S.dockSig) return; S.dockSig = ds; dock.textContent = '';
   const back = el('button', '', '▤'); back.type = 'button'; back.title = 'Overview: progress, chart, options'; back.setAttribute('aria-label', 'Overview'); back.addEventListener('click', () => setMode('overview'));
   const mid = el('div', 'mid'); mid.style.setProperty('--c', c.color);
   if (!dock3.cube.getAnimations().length && c.lastStep) dock3.show(c.lastStep);
   const ready = c.mine && !c.die && c.winner < 0 && !c.paused;
-  dock3.stage.classList.toggle('tap', ready); dock3.stage.onclick = ready ? () => { S.dismissed = ''; S.hold = 0; refresh(); } : null; dock3.stage.setAttribute('role', 'button'); dock3.stage.setAttribute('aria-label', ready ? 'Roll the die' : 'Last roll');
+  dock3.stage.classList.toggle('tap', ready); dock3.stage.onclick = ready ? () => { if (S.dice === 'sheet') { S.dismissed = ''; S.hold = 0; refresh(); } else { FX.unlock(); FX.buzz(25); dock3.loop(true); setTimeout(() => dock3.loop(false), 900); c.roll(); } } : null; dock3.stage.setAttribute('role', 'button'); dock3.stage.setAttribute('aria-label', ready ? 'Roll the die' : 'Last roll');
   if (c.winner >= 0) mid.append(el('b', '', '🏆 ' + c.seats.find(q => q.q === c.winner).name + ' wins!'));
   else if (c.paused) mid.append(el('b', '', 'Paused'));
   else if (c.mine && c.die) {
@@ -163,8 +166,11 @@ function renderHud() {
       b.append((c.tipBest === i ? '⭐ ' : '') + 'Pawn ' + (i + 1), el('small', '', prog < 0 ? 'comes out' : prog >= 40 ? 'home row' : (40 - prog) + ' to home')); b.addEventListener('click', () => c.choose(i)); mid.appendChild(b); }
   } else if (ready) mid.append(el('b', 'taphint', 'Tap the die'));
   else mid.append(el('b', '', c.wait));
+  const dv = el('button', 'dvbtn' + (S.dice === 'sheet' ? ' on' : ''), '🎲'); dv.type = 'button'; dv.setAttribute('aria-pressed', String(S.dice === 'sheet'));
+  dv.title = dv.ariaLabel = S.dice === 'sheet' ? 'Dice screen is on. Tap to stay on the board' : 'Stay on the board. Tap for a big dice screen when you roll';
+  dv.addEventListener('click', () => { S.dice = S.dice === 'sheet' ? 'board' : 'sheet'; try { localStorage.setItem('ludo.dice', S.dice); } catch (e) {} const t = el('div', 'sixtoast', S.dice === 'sheet' ? '🎲 Dice screen on: your roll opens a big die' : '🎯 Board first: roll with the die at the bottom'); body.appendChild(t); setTimeout(() => t.remove(), 2200); S.dockSig = ''; refresh(); });
   const snd = el('button', '', c.mute ? '🔇' : '🔊'); snd.type = 'button'; snd.setAttribute('aria-label', 'Sound'); snd.addEventListener('click', () => $('mute').click());
-  const flatNow = $('viewmode') && $('viewmode').textContent === '3D view'; if (flatNow && !$('viewmode').hidden) { const t3 = el('button', 'try3d', '🧊 3D'); t3.type = 'button'; t3.setAttribute('aria-label', 'Switch to the 3D board'); t3.addEventListener('click', () => $('viewmode').click()); dock.append(back, dock3.stage, mid, t3, snd); } else dock.append(back, dock3.stage, mid, snd); dock3.size(); requestAnimationFrame(() => dock3.size());
+  const flatNow = $('viewmode') && $('viewmode').textContent === '3D view'; if (flatNow && !$('viewmode').hidden) { const t3 = el('button', 'try3d', '🧊 3D'); t3.type = 'button'; t3.setAttribute('aria-label', 'Switch to the 3D board'); t3.addEventListener('click', () => $('viewmode').click()); dock.append(back, dock3.stage, mid, t3, dv, snd); } else dock.append(back, dock3.stage, mid, dv, snd); dock3.size(); requestAnimationFrame(() => dock3.size());
 }
 
 /* ---------- entry point called from ludo.js ---------- */

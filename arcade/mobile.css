@@ -241,3 +241,6 @@ body.mfull #chatfab{bottom:calc(112px + env(safe-area-inset-bottom));width:48px;
   /* the board area always takes the full screen height, whatever the control column needs */
   body.mfull .layout>div>section.panel:first-child #stage{position:absolute!important;left:max(8px,env(safe-area-inset-left));right:246px;top:max(6px,env(safe-area-inset-top));bottom:max(6px,env(safe-area-inset-bottom));width:auto!important;height:auto!important}
 }
+/* Ludo: the "big dice screen" switch in the board dock */
+.mdock .dvbtn{min-width:44px;opacity:.75}.mdock .dvbtn.on{opacity:1;box-shadow:0 0 0 3px #ffd36e;background:#4a2a14}
+.dstay{right:auto;left:12px}
