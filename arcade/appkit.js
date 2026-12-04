@@ -62,11 +62,11 @@ function refresh() {
   rows.how.textContent = standalone() ? '' : ios ? 'On iPhone or iPad: tap the Share button in Safari, then "Add to Home Screen". Sound and alerts work once the app is on your home screen.' : deferred ? 'Tap Allow and your browser will offer to install the app.' : 'In Chrome: open the ⋮ menu and choose "Install app" (or "Add to Home screen" on Android).';
 }
 /* the one tap that unlocks sound, asks for alerts and offers the app */
-async function allow() {
+async function allow(opt) {
   const f = FX(); if (f) { f.unlock(); f.play('join'); }
   put('asked', '1');
   try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
-  try { if (deferred && !standalone()) { deferred.prompt(); await deferred.userChoice; deferred = null; } } catch (e) {}
+  try { if (!(opt && opt.install === false) && deferred && !standalone()) { deferred.prompt(); await deferred.userChoice; deferred = null; } } catch (e) {}
   setTimeout(refresh, 300); refresh(); hideSoundPill();
 }
 function ask(force) {
@@ -108,7 +108,8 @@ function waiting(s) {
   const row = q('.seatsrow'); row.textContent = '';
   for (const p of s.players || []) { const d = $('div', { className: 'pl' }); d.style.setProperty('--c', p.color || '#888'); d.append(faceEl(p.avatar), $('b', { textContent: (p.name || 'Player').slice(0, 12) }), $('span', { className: 'tag', textContent: p.me ? 'You' : p.host ? 'Host' : '' })); row.append(d); }
   for (let k = 0; k < (s.empty || 0); k++) { const d = $('div', { className: 'pl empty' }); d.append(faceEl('＋'), $('b', { textContent: 'Open seat' })); row.append(d); }
-  const tools = q('.tools'); if (!tools.children.length) { const b = $('button', { type: 'button', textContent: '🔔 Sound & alerts' }); b.addEventListener('click', () => ask(true)); tools.append(b); const i = $('button', { type: 'button', textContent: '📲 Install app' }); i.addEventListener('click', () => ask(true)); tools.append(i); }
+  const tools = q('.tools'); if (!tools.children.length) { const b = $('button', { type: 'button', textContent: '🔔 Sound & alerts' }); b.addEventListener('click', () => ask(true)); tools.append(b); const i = $('button', { type: 'button', textContent: '📲 Install app' }); i.addEventListener('click', () => ask(true)); tools.append(i); const rt = $('button', { type: 'button', className: 'akretry', textContent: '↻ Try again' }); rt.addEventListener('click', () => location.reload()); tools.append(rt); }
+  wait.querySelector('.akretry').hidden = !s.connecting;
   wait.classList.add('on');
   if (!waitSince) { waitSince = Date.now(); clearInterval(waitTimer); waitTimer = setInterval(() => { if (Date.now() - waitSince > (s.delay || 25000)) { q('.own').hidden = false; clearInterval(waitTimer); } }, 1000); }
 }

@@ -461,7 +461,7 @@ const rxdock = window.Reactions.mount(e => online() && talk({ t: 'react', e }));
 $('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text = $('msg').value.trim(); if (text && online()) talk({ t: 'chat', text: text.slice(0, 200) }); $('msg').value = ''; });
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
-if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); if (window.AppKit) window.AppKit.allow(); join(params.get('room')); }); } else { chips(); reset(); }
+if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); if (window.AppKit) window.AppKit.allow({ install: false }); join(params.get('room')); }); } else { chips(); reset(); }
 /* a button to see just the board, big; the overview brings back the report, chat and options */
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
