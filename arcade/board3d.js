@@ -110,7 +110,7 @@ function create(host, onSquare, opts) {
     if (host.dataset.fill) {   /* full-screen board: fill the width of the screen, tipped up so it reads big and square */
       const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, port = camera.aspect < 1;
       /* on a tall phone screen the middle of the board fills the width; the near rows come a little closer than the edge, so your side is big and the far side narrows */
-      const Df = Math.max((port ? 3.95 : 4.28) / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef), tz = port ? .75 * Math.cos(azimuth) : 0, tx = port ? .75 * Math.sin(azimuth) : 0;
+      const Df = Math.max(port ? 4.2 / (camera.aspect * tvf) + 2.4 * Math.cos(Ef) : 4.28 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef), tz = port ? .75 * Math.cos(azimuth) : 0, tx = port ? .75 * Math.sin(azimuth) : 0;
       camera.position.set(tx + Math.sin(azimuth) * rf, Math.sin(Ef) * Df, tz + Math.cos(azimuth) * rf); camera.lookAt(tx, -.1, tz); return;
     }
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
