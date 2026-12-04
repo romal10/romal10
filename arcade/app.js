@@ -32,7 +32,7 @@ const G = () => games[gid];
 /* ---------- 3D ---------- */
 function quality() { let q = 'auto'; try { q = localStorage.getItem('arcade.quality') || 'auto'; localStorage.removeItem('arcade.lost'); if (q === 'auto') q = lostN > 0 ? 'low' : 'high'; } catch (e) { q = 'high'; } return q; }
 function make3d() {
-  const lib = gid === 'four' ? window.Four3D : window.Board3D; if (!lib) return null; threeFor = gid;
+  const lib = gid === 'four' ? window.Four3D : gid === 'reversi' ? window.Reversi3D : window.Board3D; if (!lib) return null; threeFor = gid;
   return lib.create($('stage'), i => click(i), { low: quality() === 'low', onLost() {
     try { localStorage.setItem('arcade.lost', '1'); } catch (e) {}
     if (three) three.destroy(); three = null; lostN++;
@@ -250,13 +250,14 @@ function render() {
   }
   if (prev && gid === 'chess') glide(prev, state, flipped);
   const moved = !!prev; prev = null;
-  const has3d = gid === 'chess' || gid === 'four';
+  const has3d = gid === 'chess' || gid === 'four' || gid === 'reversi';
   if (three && threeFor !== gid) { three.destroy(); three = null; }
   if (has3d && !three && use3d) { three = make3d(); if (!three) { use3d = false; note3d = 'Your browser could not start 3D. The flat board works the same.'; if (retries < 8) { retries++; setTimeout(() => { use3d = true; note3d = ''; render(); }, 2500); } } }
   const show3d = has3d && use3d && !!three;
-  $('views').hidden = !has3d; $('resetview').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
+  $('views').hidden = !has3d; $('resetview').hidden = !show3d; $('topcam').hidden = !show3d; document.querySelector('.tip').hidden = !show3d;
   $('view').textContent = show3d ? '2D view' : '3D view'; $('note3d').textContent = show3d ? '' : (note3d || (!window.THREE ? 'The 3D parts could not load (offline, or blocked by an extension).' : 'The flat board is on. Tap "3D view" to switch back.')); $('quality').hidden = !window.THREE; try { $('quality').value = localStorage.getItem('arcade.quality') || 'auto'; } catch (e) {} $('stage').hidden = !show3d; board.hidden = show3d;
   if (show3d && gid === 'four') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, last: last ? last.to : -1, win: end && end.line ? end.line : null, hint: tm && !end ? tm.to % 7 : -1, jump: !moved }); }
+  else if (show3d && gid === 'reversi') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, hints: moves.map(m => m.to), last: last ? last.to : -1, jump: !moved }); }
   else if (show3d) { three.resize(); if (three.focus) three.focus(!!window.Mobile && window.Mobile.mobile() && who === 'me' && !end); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
   const name = NAMES[gid]; let text;
   if (notice) text = notice;
@@ -442,6 +443,7 @@ $('joker').addEventListener('click', () => { if (!helpOk() || jokers <= 0 || sea
 $('tagreset').addEventListener('click', () => Social.resetTags('chess.'));
 Social.drag($('bar-top'), 'chess.top'); Social.drag($('bar-bottom'), 'chess.bottom');
 $('resetview').addEventListener('click', () => three && three.resetView());
+$('topcam').addEventListener('click', () => three && three.topView && three.topView());
 window.__arcade = { square: i => three && three.project(i), state: () => state, people, summary };
 $('again').addEventListener('click', () => { FX.unlock(); FX.play('start'); reset(); });
 $('side').addEventListener('change', () => reset());
@@ -461,7 +463,7 @@ if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ 
 /* a button to see just the board, big; the overview brings back the report, chat and options */
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
-  const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board';
+  const row = document.createElement('div'), b = document.createElement('button'); row.id = 'fsrow'; b.id = 'fsbtn'; b.type = 'button'; b.textContent = '⤢ Full-screen board'; b.title = 'Full screen (F)';
   b.addEventListener('click', () => { const on = !window.Mobile.full(); window.Mobile.setFull(on); try { localStorage.setItem('arcade.mview', on ? 'board' : 'overview'); } catch (e) {} });
   const wa = document.createElement('button'); wa.type = 'button'; wa.id = 'wabtn'; wa.className = 'wabtn'; wa.textContent = '📲 Invite on WhatsApp'; wa.hidden = true;
   wa.addEventListener('click', () => { const u = $('link').value; if (u) window.open('https://wa.me/?text=' + encodeURIComponent(inviteText() + '\n\n' + u), '_blank', 'noopener'); });
@@ -469,7 +471,9 @@ if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ 
  window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; }); if (window.Mobile.full()) b.textContent = '⤡ Back to overview';
   let pref = ''; try { pref = localStorage.getItem('arcade.mview') || ''; } catch (e) {}
   if (window.Mobile.mobile() && pref !== 'overview') window.Mobile.setFull(true);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false); });
+  window.addEventListener('keydown', e => { const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+    if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false);
+    else if ((e.key === 'f' || e.key === 'F') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) b.click(); });
   window.addEventListener('resize', () => { if (three) three.resize(); });
   row.append(b, wa); sec.prepend(row);
 })();

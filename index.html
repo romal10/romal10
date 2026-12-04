@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>M. RomaX · Home</title>
-<meta name="description" content="Welcome to the home of M. RomaX: featured work, and a small arcade with 3D chess and Ludo for when you are lost.">
+<meta name="description" content="Welcome to the home of M. RomaX: open-source DevOps worth knowing, and a small full-screen 3D arcade for when you are lost.">
 <link rel="canonical" href="https://romal10.github.io/romal10/">
-<meta property="og:type" content="website"><meta property="og:title" content="M. RomaX"><meta property="og:description" content="Featured work, plus a sunset arcade with 3D chess and Ludo.">
+<meta property="og:type" content="website"><meta property="og:title" content="M. RomaX"><meta property="og:description" content="DevOps worth knowing, plus a sunset arcade with full-screen 3D games.">
 <meta property="og:url" content="https://romal10.github.io/romal10/"><meta property="og:image" content="https://romal10.github.io/romal10/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--ink:#fff4e8;--soft:#f0d6c0;--sun:#ffb35c;--hot:#e4572b;--card:#1a0b0dcc;--line:#ffffff26}
@@ -58,21 +58,24 @@ footer{max-width:1120px;margin:30px auto 0;padding:26px 16px 120px;color:var(--s
 <div id="sky" aria-hidden="true"></div><canvas id="stars" aria-hidden="true"></canvas><div id="sun" aria-hidden="true"></div>
 <div class="wave" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 50 Q150 10 300 50 T600 50 T900 50 T1200 50 V100 H0Z" fill="#2a0f14"/></svg></div>
 <div class="wave b" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d="M0 60 Q150 30 300 60 T600 60 T900 60 T1200 60 V100 H0Z" fill="#150a0c"/></svg></div>
-<header><b>M. RomaX</b><nav><a class="pill" href="#work">Work</a><a class="pill" href="#about">About</a><a class="pill main" href="#play">Play a game</a></nav></header>
+<header><b>M. RomaX</b><nav><a class="pill" href="#work">DevOps</a><a class="pill" href="#about">About</a><a class="pill main" href="#play">Play a game</a></nav></header>
 <main>
   <div class="hero">
     <div class="eyebrow">Welcome</div>
     <h1>M. RomaX</h1>
     <div class="type" id="type" aria-live="off">I build products across web, desktop and mobile.</div>
-    <div class="cta"><a class="pill main" href="#work">See my work</a><a class="pill" href="arcade/">♞ Play chess</a><a class="pill" href="https://github.com/romal10">GitHub</a><a class="pill" id="fb" href="#" hidden>Facebook</a></div>
+    <div class="cta"><a class="pill main" href="#work">Explore DevOps</a><a class="pill" href="arcade/">♞ Play in 3D</a><a class="pill" href="https://github.com/romal10">GitHub</a><a class="pill" id="fb" href="#" hidden>Facebook</a></div>
   </div>
 
   <section id="work" class="reveal">
-    <h2>Featured work</h2><p class="lead">Application source code is private. These links lead to downloads and live apps.</p>
+    <h2>DevOps worth knowing</h2><p class="lead">Open-source projects I rate highly. They belong to their maintainers and communities, not to me. Each card opens the project on GitHub.</p>
     <div class="grid">
-      <a class="card" href="https://romal10.github.io/cv-studio-desktop/"><img src="assets/cv-studio.svg" alt="" loading="lazy"><div class="t"><h3>CV Studio</h3><p>CVs, job applications and career tools. Download page.</p></div></a>
-      <a class="card" href="https://drive-operations.expo.app"><img src="assets/drive-operations.svg" alt="" loading="lazy"><div class="t"><h3>Drive Operations</h3><p>Vehicle transfer management and invoicing. Live app.</p></div></a>
-      <a class="card" href="https://romal10.github.io/steuer-assistant-download/"><img src="assets/steuer-assistant.svg" alt="" loading="lazy"><div class="t"><h3>Steuer-Assistant</h3><p>Local-first tax document assistant. Downloads.</p></div></a>
+      <a class="card" href="https://github.com/kubernetes/kubernetes" target="_blank" rel="noopener"><img src="assets/devops-kubernetes.svg" alt="" loading="lazy"><div class="t"><h3>Kubernetes</h3><p>Run and scale containers across a whole cluster.</p></div></a>
+      <a class="card" href="https://github.com/argoproj/argo-cd" target="_blank" rel="noopener"><img src="assets/devops-argo-cd.svg" alt="" loading="lazy"><div class="t"><h3>Argo CD</h3><p>Declarative GitOps continuous delivery.</p></div></a>
+      <a class="card" href="https://github.com/opentofu/opentofu" target="_blank" rel="noopener"><img src="assets/devops-opentofu.svg" alt="" loading="lazy"><div class="t"><h3>OpenTofu</h3><p>Open, community-driven infrastructure as code.</p></div></a>
+      <a class="card" href="https://github.com/prometheus/prometheus" target="_blank" rel="noopener"><img src="assets/devops-prometheus.svg" alt="" loading="lazy"><div class="t"><h3>Prometheus</h3><p>Metrics, monitoring and alerting.</p></div></a>
+      <a class="card" href="https://github.com/grafana/grafana" target="_blank" rel="noopener"><img src="assets/devops-grafana.svg" alt="" loading="lazy"><div class="t"><h3>Grafana</h3><p>Dashboards and observability for everything.</p></div></a>
+      <a class="card" href="https://github.com/ansible/ansible" target="_blank" rel="noopener"><img src="assets/devops-ansible.svg" alt="" loading="lazy"><div class="t"><h3>Ansible</h3><p>Agentless automation in plain YAML.</p></div></a>
     </div>
   </section>
 
@@ -82,17 +85,17 @@ footer{max-width:1120px;margin:30px auto 0;padding:26px 16px 120px;color:var(--s
       <div class="card skill"><h3>🌐 Web</h3><p>Product front ends and services</p><div class="chips"><span>TypeScript</span><span>React</span><span>Next.js</span><span>Node.js</span><span>PostgreSQL</span></div></div>
       <div class="card skill"><h3>📱 Mobile &amp; desktop</h3><p>Installable, cross-platform apps</p><div class="chips"><span>React Native (Expo)</span><span>Flutter</span><span>PWA</span></div></div>
       <div class="card skill"><h3>🤖 AI &amp; documents</h3><p>Local-first assistants and OCR</p><div class="chips"><span>Python</span><span>Ollama</span></div></div>
-      <div class="card skill"><h3>⚙️ Automation</h3><p>Scripting, identity and access workflows</p><div class="chips"><span>PowerShell</span><span>Azure</span></div></div>
+      <div class="card skill"><h3>⚙️ DevOps</h3><p>Containers, pipelines and automation</p><div class="chips"><span>Docker</span><span>GitHub Actions</span><span>PowerShell</span><span>Azure</span></div></div>
     </div>
   </section>
 
   <section id="play" class="reveal">
-    <h2>Lost? Take a break</h2><p class="lead">Didn't find what you were looking for? Stay a while and play. Invite a friend with a link, or play against RomaX.</p>
+    <h2>Lost? Take a break</h2><p class="lead">Every game is 3D and can go full screen (press F). Invite a friend with a link, or play against RomaX.</p>
     <div class="grid games">
       <a class="card game" href="arcade/"><span class="ic">♞</span><h3>3D Chess</h3><p>Move ratings, hints and a Joker</p></a>
       <a class="card game" href="arcade/ludo.html"><span class="ic">🎲</span><h3>Ludo Royale</h3><p>2 to 4 players, house rules, chat</p></a>
-      <a class="card game" href="arcade/#game=four"><span class="ic">🔴</span><h3>Four in a Row</h3><p>Quick, friendly, endless</p></a>
-      <a class="card game" href="arcade/#game=reversi"><span class="ic">⚫</span><h3>Reversi</h3><p>Corners win games</p></a>
+      <a class="card game" href="arcade/#game=four"><span class="ic">🔴</span><h3>3D Four in a Row</h3><p>Quick, friendly, endless</p></a>
+      <a class="card game" href="arcade/#game=reversi"><span class="ic">⚫</span><h3>3D Reversi</h3><p>Watch the discs flip. Corners win</p></a>
     </div>
     <details><summary>Press here only if you are a bug</summary><p class="bug">Nice try. You have been reproduced, logged and assigned to Future Me.<br>Future Me says: "Works on my machine."</p></details>
   </section>
@@ -107,7 +110,7 @@ var LINKS = { facebook: '' };
 if (/^https:\/\/(www\.)?facebook\.com\//.test(LINKS.facebook)) { var f = document.getElementById('fb'); f.href = LINKS.facebook; f.hidden = false; }
 
 /* typing headline */
-var lines = ['I build products across web, desktop and mobile.', 'Local-first. Private by default.', 'Works on my machine. Then on yours.', 'Lost? There is chess further down.'], el = document.getElementById('type');
+var lines = ['I build products across web, desktop and mobile.', 'Local-first. Private by default.', 'Works on my machine. Then on yours.', 'Lost? There is full-screen 3D chess further down.'], el = document.getElementById('type');
 if (reduce) el.textContent = lines[0]; else (function () { var i = 0, n = lines[0].length, del = false; el.textContent = lines[0];
   setInterval(function () { var s = lines[i];
     if (!del) { n++; if (n >= s.length) { n = s.length; del = true; el._hold = 18; } } else if (el._hold > 0) el._hold--; else { n--; if (n <= 0) { del = false; i = (i + 1) % lines.length; n = 0; } }

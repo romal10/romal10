@@ -87,7 +87,7 @@ function create(host, onSquare, opts) {
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
   (function frame(now) {
-    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.offsetParent) return;
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.getClientRects().length) return;
     for (let k = falling.length - 1; k >= 0; k--) { const f = falling[k];
       if (calm) { f.o.position.y = f.to; falling.splice(k, 1); continue; }
       f.vy -= 38 * dt; f.y += f.vy * dt;

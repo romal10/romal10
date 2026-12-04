@@ -1,19 +1,27 @@
-<a href="https://github.com/romal10/cv-studio-desktop"><img src="assets/hero.svg?v=20261201c" alt="M. RomaX, software developer: web, desktop and mobile" width="100%"></a>
+<a href="https://github.com/romal10"><img src="assets/hero.svg?v=20261201c" alt="M. RomaX, software developer: web, desktop and mobile" width="100%"></a>
 
-## Featured work
+## DevOps worth knowing
 
-<a href="https://romal10.github.io/cv-studio-desktop/"><img src="assets/cv-studio.svg?v=20261201c" alt="CV Studio: CVs, job applications and career tools. Download page" width="100%"></a>
+Open-source projects I rate highly. They belong to their maintainers and communities, not to me. The links lead to their repositories.
 
 <p>
-<a href="https://drive-operations.expo.app"><img src="assets/drive-operations.svg?v=20261201c" alt="Drive Operations: vehicle transfer management and invoicing. Live app" width="49%"></a>
-<a href="https://romal10.github.io/steuer-assistant-download/"><img src="assets/steuer-assistant.svg?v=20261201c" alt="Steuer-Assistant: local-first tax document assistant. Downloads" width="49%"></a>
+<a href="https://github.com/kubernetes/kubernetes"><img src="assets/devops-kubernetes.svg?v=20261204a" alt="Kubernetes: Run and scale containers across a whole cluster." width="49%"></a>
+<a href="https://github.com/argoproj/argo-cd"><img src="assets/devops-argo-cd.svg?v=20261204a" alt="Argo CD: Declarative GitOps continuous delivery." width="49%"></a>
 </p>
 
-<sub>Application source code is private; these links lead to downloads and live apps.</sub>
+<p>
+<a href="https://github.com/opentofu/opentofu"><img src="assets/devops-opentofu.svg?v=20261204a" alt="OpenTofu: Open, community-driven infrastructure as code." width="49%"></a>
+<a href="https://github.com/prometheus/prometheus"><img src="assets/devops-prometheus.svg?v=20261204a" alt="Prometheus: Metrics, monitoring and alerting." width="49%"></a>
+</p>
+
+<p>
+<a href="https://github.com/grafana/grafana"><img src="assets/devops-grafana.svg?v=20261204a" alt="Grafana: Dashboards and observability for everything." width="49%"></a>
+<a href="https://github.com/ansible/ansible"><img src="assets/devops-ansible.svg?v=20261204a" alt="Ansible: Agentless automation in plain YAML." width="49%"></a>
+</p>
 
 ## Lost? Take a break
 
-<a href="https://romal10.github.io/romal10/arcade/"><img src="assets/arcade.svg?v=20261201c" alt="Sunset Arcade: play 3D chess, Ludo, Four in a Row and Reversi" width="100%"></a>
+<a href="https://romal10.github.io/romal10/arcade/"><img src="assets/arcade.svg?v=20261201c" alt="Sunset Arcade: play 3D chess, Ludo, Four in a Row and Reversi, full screen" width="100%"></a>
 
 <details>
 <summary><b>Press here only if you are a bug</b></summary>
@@ -29,7 +37,7 @@ Future Me says: "Works on my machine."
 | **Web** | Product front ends and services | TypeScript · React · Next.js · Node.js · PostgreSQL |
 | **Mobile & desktop** | Installable, cross-platform apps | React Native (Expo) · Flutter · PWA |
 | **AI & documents** | Local-first assistants and OCR | Python · Ollama |
-| **Automation** | Scripting, identity and access workflows | PowerShell · Azure |
+| **DevOps** | Containers, pipelines and automation | Docker · GitHub Actions · PowerShell · Azure |
 
 ---
 

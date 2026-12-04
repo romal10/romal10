@@ -142,7 +142,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(28, Math.max(12, dist + e.deltaY * .015)); }, { passive: false });
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
   (function frame(now) {
-    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.offsetParent) return;
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before; if (!host.getClientRects().length) return;
     for (const g of pawns.flat()) { const u = g.userData, leg = u.queue[0];
       if (leg) { u.t = Math.min(1, u.t + dt * (calm ? 100 : leg.speed)); const k = u.t; g.position.lerpVectors(u.from, leg.to, style === 'glide' ? k * k * (3 - 2 * k) : k); g.position.y += Math.sin(Math.PI * k) * (style === 'glide' && leg.step ? 0 : leg.hop);
         g.rotation.y = (style === 'spin' || leg.tumble) ? k * Math.PI * 2 : 0; g.rotation.z = leg.tumble ? Math.sin(Math.PI * k) * 1.2 : 0;
