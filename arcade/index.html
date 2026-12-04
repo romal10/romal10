@@ -78,7 +78,7 @@ footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{colo
     <div class="row" id="share" hidden><input id="link" readonly aria-label="Invite link"><span id="sharebtns" class="sharebtns"></span></div>
   </section>
   <div class="layout" id="layout"><div>
-  <section class="panel"><div class="pbar" id="bar-top"></div><div id="status" aria-live="polite" style="text-align:center;margin-top:10px"></div><p class="lastq" id="lastq" style="text-align:center"></p><div class="row" id="views" hidden><button id="view" type="button">2D view</button><button id="resetview" type="button">Reset camera</button><select id="quality" aria-label="Graphics quality"><option value="auto">Graphics: auto</option><option value="high">Graphics: high</option><option value="low">Graphics: low (safe)</option></select><span class="tip">Drag to turn the board · scroll or pinch to zoom</span></div><p id="note3d" class="tip"></p><div id="stage" hidden></div><div id="board"></div><div class="pbar" id="bar-bottom"></div><div class="helpbar" style="justify-content:center"><button id="hintbtn" type="button" aria-pressed="false">💡 Hints: off</button><button id="joker" type="button">🃏 Joker (3)</button><button id="tagreset" type="button" title="Put the name tags back">↺ Name tags</button></div><p class="hintline" id="hint" aria-live="polite"></p></section><section class="panel" id="analysis"><h2>📊 Game report</h2><div id="acc"></div><div id="evalchart"></div><div class="legend" id="evlegend"></div><div class="moves" id="movelist" aria-label="Rated moves"></div><p class="small">Every move is rated against the best move RomaX can find: ⭐ Best · ✨ Excellent · 👍 Good · ⚠️ Inaccuracy · ❓ Mistake · 💥 Blunder.</p></section></div>
+  <section class="panel"><div class="pbar" id="bar-top"></div><div id="status" aria-live="polite" style="text-align:center;margin-top:10px"></div><p class="lastq" id="lastq" style="text-align:center"></p><div class="row" id="views" hidden><button id="view" type="button">2D view</button><button id="resetview" type="button">Reset camera</button><button id="topcam" type="button">Top view</button><select id="quality" aria-label="Graphics quality"><option value="auto">Graphics: auto</option><option value="high">Graphics: high</option><option value="low">Graphics: low (safe)</option></select><span class="tip">Drag to turn the board · scroll or pinch to zoom</span></div><p id="note3d" class="tip"></p><div id="stage" hidden></div><div id="board"></div><div class="pbar" id="bar-bottom"></div><div class="helpbar" style="justify-content:center"><button id="hintbtn" type="button" aria-pressed="false">💡 Hints: off</button><button id="joker" type="button">🃏 Joker (3)</button><button id="tagreset" type="button" title="Put the name tags back">↺ Name tags</button></div><p class="hintline" id="hint" aria-live="polite"></p></section><section class="panel" id="analysis"><h2>📊 Game report</h2><div id="acc"></div><div id="evalchart"></div><div class="legend" id="evlegend"></div><div class="moves" id="movelist" aria-label="Rated moves"></div><p class="small">Every move is rated against the best move RomaX can find: ⭐ Best · ✨ Excellent · 👍 Good · ⚠️ Inaccuracy · ❓ Mistake · 💥 Blunder.</p></section></div>
   <aside class="panel chat" id="chatbox" hidden>
     <h2>💬 Chat</h2><ul id="log" aria-live="polite"></ul>
     <div class="row" id="reacts" role="group" aria-label="Send a reaction"></div>
@@ -104,11 +104,12 @@ footer{margin-top:22px;color:var(--soft);font-size:14px;text-align:center}a{colo
 <script src="config.js?v=20261203q"></script>
 <script src="social.js?v=20261203q"></script>
 <script src="ludo-fx.js?v=20261203q"></script>
-<script src="mobile.js?v=20261203q"></script>
+<script src="mobile.js?v=20261204a"></script>
 <script src="reactions.js?v=20261203q"></script>
 <script src="invite.js?v=20261203q"></script>
-<script src="board3d.js?v=20261203q"></script>
-<script src="four3d.js?v=20261203q"></script>
-<script src="app.js?v=20261203q"></script>
+<script src="board3d.js?v=20261204a"></script>
+<script src="four3d.js?v=20261204a"></script>
+<script src="reversi3d.js?v=20261204c"></script>
+<script src="app.js?v=20261204a"></script>
 </body>
 </html>

@@ -130,7 +130,7 @@ function create(host, onSquare, opts) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let before = performance.now();
   (function frame(now) {
     if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - before) / 1000) || 0); before = now || before;
-    if (!host.offsetParent) return;
+    if (!host.getClientRects().length) return;
     anims = anims.filter(a => { a.t = Math.min(1, a.t + dt * (calm ? 60 : 2.6)); const k = a.t * a.t * (3 - 2 * a.t); a.o.position.lerpVectors(a.from, a.to, k); a.o.position.y += Math.sin(Math.PI * k) * a.hop; if (a.t >= 1 && a.gone) scene.remove(a.o); if (a.t >= 1 && a.land !== undefined && !a.done) { a.done = 1; ripple(a.land, code2color(a.o), 1); if (a.cap) sparks(a.land); } return a.t < 1; });
     for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .6); m.scale.setScalar(1 + q * 2.4 * d.size); m.material.opacity = .8 * (1 - q); if (q >= 1) { scene.remove(m); fx.splice(k, 1); } } }
     for (let i = 0; i < 64; i++) { const o = live[i]; if (o && !anims.some(a => a.o === o)) o.position.y += ((i === selected ? .28 : 0) - o.position.y) * Math.min(1, dt * 12); }

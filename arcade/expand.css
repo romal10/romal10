@@ -1,0 +1,18 @@
+/* Expand mode: the 3D table fills the whole window */
+body.xp{overflow:hidden}
+body.xp .xp-host{position:fixed!important;inset:0!important;z-index:900;margin:0!important;width:auto!important;height:auto!important;border-radius:0!important;background:radial-gradient(circle at 50% 35%,#4a1612,#150a0c 75%);box-shadow:none!important}
+body.xp .xp-host #stage{position:absolute!important;inset:0!important;height:auto!important;margin:0!important;touch-action:none}
+body.xp #stage canvas{position:absolute;left:0;top:0;margin:0!important;border-radius:0!important}
+body.xp #tags{z-index:5}
+#xbar{position:fixed;left:0;right:0;top:0;z-index:950;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:linear-gradient(#150a0ccc,#150a0c00);color:#fff1e2;pointer-events:none}
+#xbar[hidden]{display:none}
+#xstat{font-weight:700;font-size:clamp(14px,2.4vw,20px);text-shadow:0 2px 8px #000;pointer-events:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#xbar .xbtns{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+#xbar button{font:inherit;font-size:14px;color:#fff1e2;background:#3a1812e6;border:1px solid #6e2f1c;border-radius:999px;padding:8px 14px;cursor:pointer;backdrop-filter:blur(6px)}
+#xbar button.main{background:linear-gradient(90deg,#ffb35c,#e4572b);color:#1b0a06;border-color:transparent;font-weight:700}
+#xbar button:disabled{opacity:.5}#xbar button[hidden]{display:none}
+body.mfull #xbtn{display:none}
+/* phones and narrow windows already have the full-screen board mode (mobile.css); Expand is for desktop-sized windows */
+@media (max-width:860px),(pointer:coarse) and (max-width:1200px){#xbtn{display:none!important}}
+/* a blurred or transformed parent would trap the fixed table inside it, so switch those off while expanded */
+body.xp .panel,body.xp main,body.xp section{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;filter:none!important;animation:none!important}

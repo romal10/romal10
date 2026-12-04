@@ -11,10 +11,20 @@ function setFull(on) {
   on = !!on; if (state.full === on) return; state.full = on;
   body.classList.toggle('mfull', on);
   const stage = $('stage'); if (stage) { if (on) stage.dataset.fill = '1'; else delete stage.dataset.fill; }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); browserFs(on);
   for (const f of listeners) try { f(on); } catch (e) {}
   relayout();
 }
+/* on a desktop-sized window the full board also takes over the whole screen (the browser's own fullscreen); Esc leaves both */
+let fsUsed = false;
+function browserFs(on) {
+  const root = document.documentElement, fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (on && !mobile() && !fsEl()) { const f = root.requestFullscreen || root.webkitRequestFullscreen; if (f) { fsUsed = true; const p = f.call(root, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { fsUsed = false; }); } }
+    else if (!on && fsEl() && fsUsed) { fsUsed = false; (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+  } catch (e) { fsUsed = false; }
+}
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement) && fsUsed) { fsUsed = false; if (state.full) setFull(false); } });
 function relayout() { requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); }); }
 function onFull(fn) { listeners.push(fn); }
 

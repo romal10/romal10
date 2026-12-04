@@ -76,9 +76,16 @@ def card(name, w, h, kicker, title, lines, chips, foot, big=False):
         b += '<circle cx="1110" cy="150" r="78" fill="#FF8A3D" opacity=".14"/><circle cx="1110" cy="150" r="48" fill="url(#a)"/>' + ''.join(f'<rect x="{1110-wd/2}" y="{y}" width="{wd}" height="4" rx="2" fill="#FF9A4D" opacity="{o}"/>' for y,wd,o in [(212,150,.7),(226,104,.5),(240,126,.35),(254,64,.25)])
     svg(name, w, h, b, f"{title}: {' '.join(lines)}")
 
-card("cv-studio.svg",1280,360,"FLAGSHIP  ·  PRE-RELEASE","CV Studio",["CVs, job applications and career tools in one suite,","with optional local AI on Windows and macOS."],["Windows","macOS","Android","iOS (web app)"],"Download page  →",True)
-card("drive-operations.svg",630,360,"WEB APP","Drive Operations",["Vehicle transfer management","and invoicing."],["TypeScript","Expo"],"Open the live app  →")
-card("steuer-assistant.svg",630,360,"LOCAL-FIRST","Steuer-Assistant",["Sorts tax documents into folders,","on your own computer."],["Python","Ollama","OCR"],"Downloads  →")
+# Featured: open-source DevOps projects by other maintainers (links go to their GitHub repositories)
+DEVOPS = [
+ ("devops-kubernetes.svg", "ORCHESTRATION  ·  CNCF", "Kubernetes", ["Run and scale containers", "across a whole cluster."], ["Go", "Containers"], "kubernetes/kubernetes  →"),
+ ("devops-argo-cd.svg", "GITOPS  ·  CNCF", "Argo CD", ["Declarative continuous delivery:", "Git is the source of truth."], ["Go", "GitOps"], "argoproj/argo-cd  →"),
+ ("devops-opentofu.svg", "INFRASTRUCTURE AS CODE", "OpenTofu", ["Describe cloud infrastructure in code,", "community-driven and open."], ["Go", "IaC"], "opentofu/opentofu  →"),
+ ("devops-prometheus.svg", "MONITORING  ·  CNCF", "Prometheus", ["Metrics, alerting and a query", "language built for services."], ["Go", "Metrics"], "prometheus/prometheus  →"),
+ ("devops-grafana.svg", "OBSERVABILITY", "Grafana", ["Dashboards for metrics, logs", "and traces in one place."], ["TypeScript", "Go"], "grafana/grafana  →"),
+ ("devops-ansible.svg", "AUTOMATION", "Ansible", ["Agentless configuration and", "deployment in plain YAML."], ["Python", "YAML"], "ansible/ansible  →"),
+]
+for d in DEVOPS: card(d[0], 630, 360, d[1], d[2], d[3], d[4], d[5])
 
 # Arcade invitation card with bouncing chess pieces
 p = "".join(f'<g transform="translate({x} 150)"><g class="j" style="animation-delay:-{i*.25}s"><text text-anchor="middle" font-size="96" font-family="\'Apple Symbols\',\'Segoe UI Symbol\',\'DejaVu Sans\',serif" fill="{c}">{g}</text></g></g>' for i,(x,g,c) in enumerate([(790,"&#9818;","#FFF0C9"),(880,"&#9819;","#FF8A3D"),(970,"&#9822;","#FFF0C9"),(1060,"&#9820;","#FF8A3D"),(1150,"&#9821;","#FFF0C9")]))
