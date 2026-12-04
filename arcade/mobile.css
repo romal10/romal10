@@ -224,3 +224,20 @@ body.mfull #chatfab{bottom:calc(112px + env(safe-area-inset-bottom));width:48px;
 /* home pawns can be picked up and set down elsewhere in their yard */
 .pawn .hit{pointer-events:all}.pawn.lift .pbody{transform:translateY(-.25px) scale(1.12)}.pawn.lift{filter:drop-shadow(0 .25px .2px #0008)}
 .pawn.wobble .pbody{animation:pawnwobble .45s}@keyframes pawnwobble{25%{transform:rotate(-9deg)}55%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}}
+
+/* full-screen game menu button: only inside the full board */
+#gmbtn{display:none}body.mfull #gmbtn{display:inline-block}
+#gmenu .row{margin:10px 0}#gmenu h2{margin:0 0 6px}#gmenu select{max-width:100%}
+/* landscape phones: keep the whole control column on screen without scrolling */
+@media(orientation:landscape) and (max-height:520px){
+  body.mfull .layout>div>section.panel:first-child{row-gap:3px!important}
+  body.mfull .layout>div>section.panel:first-child .face{width:30px;height:30px;font-size:18px;border-width:2px}
+  body.mfull .layout>div>section.panel:first-child .pbar{padding:3px 10px 3px 4px;gap:8px;margin:0}
+  body.mfull .layout>div>section.panel:first-child .pbar small{display:none}
+  body.mfull .layout>div>section.panel:first-child button{padding:5px 12px;font-size:13px}
+  body.mfull .layout>div>section.panel:first-child #fsrow{gap:6px;flex-wrap:wrap}
+  body.mfull .layout>div>section.panel:first-child .helpbar{display:flex;gap:6px;flex-wrap:nowrap}
+  body.mfull #status{font-size:14px}
+  /* the board area always takes the full screen height, whatever the control column needs */
+  body.mfull .layout>div>section.panel:first-child #stage{position:absolute!important;left:max(8px,env(safe-area-inset-left));right:246px;top:max(6px,env(safe-area-inset-top));bottom:max(6px,env(safe-area-inset-bottom));width:auto!important;height:auto!important}
+}
