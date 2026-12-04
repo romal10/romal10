@@ -28,7 +28,7 @@ function env(T, renderer) {
 /* a pool of warm light on the table under the board */
 function pool(T, scene, radius, y) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-  r.addColorStop(0, 'rgba(255,176,96,.55)'); r.addColorStop(.5, 'rgba(190,84,40,.22)'); r.addColorStop(1, 'rgba(120,40,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  r.addColorStop(0, 'rgba(255,170,90,.3)'); r.addColorStop(.5, 'rgba(190,84,40,.12)'); r.addColorStop(1, 'rgba(120,40,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
   const m = new T.Mesh(new T.CircleGeometry(radius, 64), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = -1; scene.add(m); return m;
 }

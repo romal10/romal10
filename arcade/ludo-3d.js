@@ -32,7 +32,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     const shine = g.createRadialGradient(550, 550, 100, 550, 550, 780); shine.addColorStop(0, '#ffffff55'); shine.addColorStop(1, '#00000022'); g.fillStyle = shine; g.fillRect(0, 0, 1100, 1100);
     g.strokeStyle = '#3a1c1066'; g.lineWidth = 8; g.beginPath(); TRACK.forEach((c, k) => g[k ? 'lineTo' : 'moveTo'](mid(c[0]), mid(c[1]))); g.closePath(); g.stroke();
     const dot = (c, fill, r) => { g.beginPath(); g.arc(mid(c[0]), mid(c[1]), r || 42, 0, 7); g.fillStyle = fill; g.shadowColor = '#0007'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 5; g.strokeStyle = '#3a1c10'; g.stroke(); };
-    CORNER.forEach((c, p) => { g.fillStyle = colors[p] + '40'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 98, 0, 7); g.fill(); for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], colors[p]); });
+    CORNER.forEach((c, p) => { g.fillStyle = colors[p] + '8c'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 98, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = colors[p]; g.stroke(); for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], colors[p]); });
     TRACK.forEach((c, k) => { const p = START.indexOf(k); dot(c, p >= 0 ? colors[p] : '#fffaf0'); if (p >= 0) { g.fillStyle = '#fff'; g.font = '700 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['▶', '▼', '◀', '▲'][p], mid(c[0]), mid(c[1]) + 3); } });
     HOME.forEach((list, p) => list.forEach(c => dot(c, colors[p], 34)));
     g.fillStyle = '#3a1c10'; g.font = '700 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 550, 558);
