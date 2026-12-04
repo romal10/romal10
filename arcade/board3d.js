@@ -12,7 +12,7 @@ function create(host, onSquare, opts) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100); scene.fog = null;
-  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 7, exposure: .78, key: .85, fill: .14, rim: .38 });
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 7, exposure: .7, key: .8, fill: .12, rim: .34 });
 
   /* procedural wood grain, so no image files are needed */
   function wood(base, grain, seed) {
@@ -22,8 +22,8 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 90; i++) { g.strokeStyle = grain; g.globalAlpha = .05 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; const y = rnd() * 256, a = rnd() * 9, p = rnd() * 6; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 40 + p) * a); g.stroke(); }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   }
-  const lightSq = S.polished(T, S.marble(T, renderer, '#d8cdb8', '#8f8068', 11), .22), darkSq = S.polished(T, S.marble(T, renderer, '#2b2522', '#d8b36a', 29, '#e8c36f'), .2), frame = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .35), gold = S.brass(T);
-  const ivory = new T.MeshPhysicalMaterial({ color: S.lin(T, 0xe3d6bb), roughness: .24, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1 });
+  const lightSq = S.polished(T, S.marble(T, renderer, '#b9ad94', '#7d705a', 11), .22), darkSq = S.polished(T, S.marble(T, renderer, '#2b2522', '#d8b36a', 29, '#e8c36f'), .2), frame = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .35), gold = S.brass(T);
+  const ivory = new T.MeshPhysicalMaterial({ color: S.lin(T, 0xd3c7ab), roughness: .24, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1 });
   const ebony = new T.MeshPhysicalMaterial({ color: S.lin(T, 0x1d1210), roughness: .16, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3 });
 
   const base = new T.Mesh(new T.BoxGeometry(9.4, .5, 9.4), frame); base.position.y = -.3; base.receiveShadow = true; scene.add(base);
@@ -108,14 +108,14 @@ function create(host, onSquare, opts) {
   const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
     if (host.dataset.fill) {   /* full-screen board: fill the width of the screen, tipped up so it reads big and square */
-      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, Df = Math.max(4.85 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef);
+      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, Df = Math.max(4.8 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef);
       camera.position.set(Math.sin(azimuth) * rf, Math.sin(Ef) * Df, Math.cos(azimuth) * rf); camera.lookAt(0, -.1, 0); return;
     }
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
     const tv = Math.tan(camera.fov * Math.PI / 360), k = Math.max(fit, (5.4 * Math.sin(E) + 1.7 * Math.cos(E)) * 1.1 / tv * (Dd / 15) / Dd);   /* also fit the board's height, so a short landscape phone screen still shows every rank */
     camera.position.set(Math.sin(azimuth) * r * k, Math.sin(E) * Dd * k, Math.cos(azimuth) * r * k); camera.lookAt(0, -.1, 0);
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ const fl = !!host.dataset.fill; if (fl !== wasFill) { wasFill = fl; elevation = fl && w < h ? 1.18 : .86; dist = 15; } camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ const fl = !!host.dataset.fill; if (fl !== wasFill) { wasFill = fl; elevation = fl && w < h ? 1.4 : .86; renderer.toneMappingExposure = fl ? .55 : .7; dist = 15; } camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel or pinch to zoom, tap to choose a square */
@@ -144,7 +144,7 @@ function create(host, onSquare, opts) {
     for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
     focusT += ((focusOn ? 1 : 0) - focusT) * Math.min(1, dt * (calm ? 60 : 2.4)); place(); renderer.render(scene, camera);
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, focus(on) { focusOn = !!on; }, resetView() { azimuth = flipped ? Math.PI : 0; elevation = host.dataset.fill && host.clientWidth < host.clientHeight ? 1.18 : .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, focus(on) { focusOn = !!on; }, resetView() { azimuth = flipped ? Math.PI : 0; elevation = host.dataset.fill && host.clientWidth < host.clientHeight ? 1.4 : .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
     project(sq) { place(); camera.updateMatrixWorld(); const v = pos(sq).project(camera), q = canvas.getBoundingClientRect(); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height]; } };
 }
 window.Board3D = { create };

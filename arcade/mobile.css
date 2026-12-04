@@ -134,13 +134,16 @@ body.mfull .nametag{display:none}
 
 /* ================= CHESS: full-screen board ================= */
 body.mfull .layout>div>section.panel:first-child{position:fixed;inset:0;z-index:30;border-radius:0;border:0;margin:0;padding:max(8px,env(safe-area-inset-top)) 4px max(10px,env(safe-area-inset-bottom));display:flex!important;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
-  background:linear-gradient(#2a0f14,#8a2e17 40%,#150a0c)}
+  background:linear-gradient(#22090d,#4f1a0f 45%,#120708)}
 body.mfull .layout>div>section.panel:first-child>.lastq,body.mfull .layout>div>section.panel:first-child>#note3d,body.mfull .layout>div>section.panel:first-child>.helpbar button:last-child{display:none}
 body.mfull #views{margin:0;gap:6px}body.mfull #views .tip,body.mfull #views select,body.mfull #resetview{display:none}
 body.mfull #status{font-size:17px;min-height:0;margin:0!important}
 body.mfull .layout>div>section.panel:first-child .pbar{width:min(100%,calc(100dvh - 230px));margin:0}
 body.mfull .layout>div>section.panel:first-child #board{width:min(100%,calc(100dvh - 250px));margin:0;flex:none}
-body.mfull .layout>div>section.panel:first-child #stage{flex:1;min-height:0;width:100%;margin:0;position:relative}
+/* the 3D board fills the whole screen like Ludo; the player bars and buttons float over its empty top and bottom */
+body.mfull .layout>div>section.panel:first-child #stage{position:absolute;inset:0;width:auto;height:auto;flex:none;margin:0;z-index:1}
+body.mfull .layout>div>section.panel:first-child>*:not(#stage){position:relative;z-index:2}
+body.mfull .layout>div>section.panel:first-child #bar-bottom{margin-top:auto}
 body.mfull .layout>div>section.panel:first-child .helpbar{margin:0}
 body.mfull #analysis,body.mfull .layout>.panel.chat,body.mfull #chatbox:not(.open){display:none!important}
 body.mfull .layout>div>section.panel:first-child #fsrow{display:flex}

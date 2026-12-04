@@ -471,7 +471,7 @@ if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ 
   const sync = () => { wa.hidden = $('share').hidden || !$('link').value; }; new MutationObserver(sync).observe($('share'), { attributes: true, attributeFilter: ['hidden'] }); $('link').addEventListener('input', sync); setInterval(sync, 1500);
  window.Mobile.onFull(on => { b.textContent = on ? '⤡ Back to overview' : '⤢ Full-screen board'; }); if (window.Mobile.full()) b.textContent = '⤡ Back to overview';
   let pref = ''; try { pref = localStorage.getItem('arcade.mview') || ''; } catch (e) {}
-  if (window.Mobile.mobile() && pref !== 'overview') window.Mobile.setFull(true);
+  if (window.Mobile.mobile()) window.Mobile.setFull(true);
   window.addEventListener('keydown', e => { const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
     if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false);
     else if ((e.key === 'f' || e.key === 'F') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) b.click(); });
