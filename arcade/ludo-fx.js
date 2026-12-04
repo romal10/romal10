@@ -1,14 +1,14 @@
 /* Synthesised sound effects (no audio files) and celebrations. */
 (function () {
 'use strict';
-let ctx = null, muted = false;
+let ctx = null, muted = false, blockedSoon = false;
 /* Phones only let a page make sound after a touch, and an iPhone's silent switch mutes web audio unless the page asks for "playback".
    So: the first touch anywhere wakes the audio up, and it is woken again whenever the page comes back to the front. */
 function audio() {
   if (muted) return null;
   try {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
-    if (ctx.state !== 'running') ctx.resume();
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.onstatechange = () => { if (api.onstate) api.onstate(ctx.state); }; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+    if (ctx.state !== 'running') { ctx.resume(); if (api.onblock && !blockedSoon) { blockedSoon = true; setTimeout(() => { blockedSoon = false; if (ctx && ctx.state !== 'running' && api.onblock) api.onblock(); }, 400); } }
   } catch (e) { return null; }
   return ctx;
 }
@@ -75,5 +75,5 @@ function burst(x, y, colors, n) {
   })(t0);
 }
 function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) {} }
-window.LudoFX = { burst, buzz, play: n => SOUNDS[n] && SOUNDS[n](), party, mute(v) { muted = v; }, unlock: audio };
+const api = window.LudoFX = { burst, buzz, play: n => SOUNDS[n] && SOUNDS[n](), party, mute(v) { muted = v; }, unlock: audio, state: () => ctx ? ctx.state : 'none', onstate: null, onblock: null };
 })();

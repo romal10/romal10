@@ -259,6 +259,7 @@ function render() {
   if (show3d && gid === 'four') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, last: last ? last.to : -1, win: end && end.line ? end.line : null, hint: tm && !end ? tm.to % 7 : -1, jump: !moved }); }
   else if (show3d && gid === 'reversi') { three.resize(); three.update({ b: state.b, turn: state.turn, canPlay: moves.length > 0, hints: moves.map(m => m.to), last: last ? last.to : -1, jump: !moved }); }
   else if (show3d) { three.resize(); if (three.focus) three.focus(!!window.Mobile && window.Mobile.mobile() && who === 'me' && !end); const showTip = tm && selected < 0; three.update({ board: state.b, selected: showTip ? tm.from : selected, hints: showTip ? [tm.to] : moves.filter(m => m.from === selected).map(m => m.to), last: last || null, check: g.check(state) ? state.b.indexOf(state.turn === 0 ? 'K' : 'k') : -1, flipped }); }
+  if (window.AppKit) window.AppKit.waiting(role === 'guest' && who === 'wait' && !end && !notice ? { game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', connecting: true, delay: 20000 } : null);
   const name = NAMES[gid]; let text;
   if (notice) text = notice;
   else if (end) text = end.winner < 0 ? 'Draw: ' + end.why : ps[end.winner].name + ' wins (' + end.why + ')';
@@ -354,7 +355,7 @@ function say(name, text, avatar) {
 function incoming(d, who) {
   const gap = d.t === 'react' ? 100 : 350, lt = d.t === 'react' ? lastTalk : lastChatAt; if (Date.now() - lt < gap) return; if (d.t === 'react') lastTalk = Date.now(); else lastChatAt = Date.now();
   if (d.t === 'react' && REACTS.includes(d.e)) { const n = window.Reactions.burst(d.e, { name: who.name, avatar: who.avatar, color: '#ffd36e' }); if (n === 1) say(who.name, d.e, who.avatar); FX.play('chat'); }
-  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); window.Reactions.toast({ name: who.name, avatar: who.avatar, color: '#ffd36e' }, d.text); FX.play('chat'); }
+  else if (d.t === 'chat' && typeof d.text === 'string' && d.text.trim()) { say(who.name, d.text.slice(0, 200), who.avatar); window.Reactions.toast({ name: who.name, avatar: who.avatar, color: '#ffd36e' }, d.text); FX.play('chat'); if (window.AppKit) window.AppKit.notify(who.name, d.text.slice(0, 120), 'chat'); }
 }
 function talk(m) { say(me.name || 'Me', m.t === 'chat' ? m.text : m.e, me.avatar); if (m.t === 'react') window.Reactions.burst(m.e, { name: me.name || 'Me', avatar: me.avatar, color: '#7fd1ff' }); if (conn && conn.open) conn.send(Object.assign({}, m, role === 'host' ? { name: me.name || 'Host', avatar: me.avatar } : {})); }
 
@@ -459,7 +460,7 @@ const rxdock = window.Reactions.mount(e => online() && talk({ t: 'react', e }));
 $('chatform').addEventListener('submit', ev => { ev.preventDefault(); const text = $('msg').value.trim(); if (text && online()) talk({ t: 'chat', text: text.slice(0, 200) }); $('msg').value = ''; });
 window.addEventListener('hashchange', () => location.reload());
 state = G().init();
-if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); join(params.get('room')); }); } else { chips(); reset(); }
+if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ game: GAME_NAME[gid], emoji: gid === 'chess' ? '♞' : gid === 'four' ? '🔴' : '⚫', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); if (window.AppKit) window.AppKit.allow(); join(params.get('room')); }); } else { chips(); reset(); }
 /* a button to see just the board, big; the overview brings back the report, chat and options */
 (function () {
   const sec = document.querySelector('#layout section.panel'); if (!sec || !window.Mobile) return;
