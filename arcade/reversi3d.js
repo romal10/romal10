@@ -19,7 +19,7 @@ function create(host, onSquare, opts) {
 
   const lin = h => new T.Color(h).convertSRGBToLinear();      /* r128 does not convert hex colours itself, so without this everything looks washed out */
   /* board: frame, felt, thin grid lines, little corner studs */
-  const wood = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .3), felt = new T.MeshStandardMaterial({ map: S.velvet(T, renderer, '#0e6a3a', 5), roughness: 1, metalness: 0, envMapIntensity: .15 }), line = new T.MeshStandardMaterial({ color: lin(0x0a3b21), roughness: 1 }), gold = S.brass(T);
+  const wood = new T.MeshStandardMaterial({ map: S.wood(T, renderer, '#4a2412', '#150804', 47), roughness: .5, metalness: 0, envMapIntensity: .45 }), felt = new T.MeshStandardMaterial({ map: S.velvet(T, renderer, '#0e6a3a', 5), roughness: 1, metalness: 0, envMapIntensity: .1 }), line = new T.MeshStandardMaterial({ color: lin(0x0a3b21), roughness: 1 }), gold = S.brass(T);
   const frame = new T.Mesh(new T.BoxGeometry(9.7, .5, 9.7), wood); frame.position.y = -.27; frame.castShadow = frame.receiveShadow = true; scene.add(frame);
   const top = new T.Mesh(new T.BoxGeometry(8, .08, 8), felt); top.position.y = -.04; top.receiveShadow = true; scene.add(top);
   const inlay = new T.Mesh(new T.BoxGeometry(8.3, .05, 8.3), gold); inlay.position.y = -.07; scene.add(inlay);
@@ -30,7 +30,7 @@ function create(host, onSquare, opts) {
 
   /* discs: gold on one face, red on the other, so a flip really turns it over */
   const sideMat = new T.MeshPhysicalMaterial({ color: lin(0x2a1a0c), roughness: .25, metalness: .6, clearcoat: 1 });
-  const goldMat = new T.MeshPhysicalMaterial({ color: lin(GOLD), roughness: .16, metalness: .4, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 }), redMat = new T.MeshPhysicalMaterial({ color: lin(RED), roughness: .16, metalness: .3, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 });
+  const goldMat = new T.MeshPhysicalMaterial({ color: lin(GOLD), roughness: .2, metalness: .75, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.8 }), redMat = new T.MeshPhysicalMaterial({ color: lin(RED), roughness: .12, metalness: .2, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 2.2 });
   const discGeo = new T.CylinderGeometry(.4, .4, .16, low ? 32 : 56), mats = [sideMat, goldMat, redMat];
   function makeDisc(p) { const m = new T.Mesh(discGeo, mats); m.castShadow = true; m.rotation.x = p ? Math.PI : 0; m.userData = { p, rx: m.rotation.x }; return m; }
   const discs = new Array(64).fill(null), anim = [];
@@ -90,7 +90,7 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 64; i++) { const h = hintMeshes[i], on = canPlay && hints.includes(i); h.visible = on; if (on) h.scale.setScalar(1 + pulse * .35); }
     hoverMark.visible = canPlay && hover >= 0 && hints.includes(hover); if (hoverMark.visible) hoverMark.position.set(sx(hover), .025, sz(hover));
     lastRing.visible = lastSq >= 0 && !!discs[lastSq] && !anim.length; if (lastRing.visible) { lastRing.position.set(sx(lastSq), .2, sz(lastSq)); lastRing.material.opacity = .45 + pulse * .4; }
-    const fit = Math.max(1, 5.6 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (5.0 * Math.sin(elevation) + .8 * Math.cos(elevation)) * 1.12 / tv * (dist / 13)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
+    const fit = Math.max(1, 5.6 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (5.0 * Math.sin(elevation) + .8 * Math.cos(elevation)) * 1.32 / tv * (dist / 13)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
     camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
   })(before);
