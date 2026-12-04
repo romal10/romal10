@@ -31,6 +31,7 @@ const css = `
 #akwait .pl .av img{width:100%;height:100%;object-fit:cover}#akwait .pl.empty .av{border-style:dashed;opacity:.55;animation:akfade 1.2s ease-in-out infinite alternate}@keyframes akfade{to{opacity:.2}}
 #akwait .pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#akwait .pl .tag{color:#ffd36e}
 #akwait .dots span{display:inline-block;animation:akdot 1s infinite;opacity:.2}#akwait .dots span:nth-child(2){animation-delay:.2s}#akwait .dots span:nth-child(3){animation-delay:.4s}@keyframes akdot{50%{opacity:1}}
+#akwait .hint{margin:8px 0;color:#ffd36e}#akwait .hint[hidden]{display:none}
 #akwait .own{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff22}#akwait .own[hidden]{display:none}
 #akwait .own .gs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}#akwait .own a{padding:10px 16px;border-radius:99px;background:#ffffff1c;border:1px solid #d9a44188;color:#fff1e2;text-decoration:none;font-weight:700}
 #akwait .own a:hover{background:#d9a44133}#akwait .tools{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -99,7 +100,7 @@ function waiting(s) {
   if (!s) { if (wait) wait.classList.remove('on'); clearInterval(waitTimer); waitSince = 0; return; }
   if (!wait) {
     wait = $('div', { id: 'akwait' }); wait.setAttribute('role', 'status');
-    wait.innerHTML = '<div class="box"><div class="big"></div><h2></h2><p class="sub"></p><div class="seatsrow"></div><p class="dots" aria-hidden="true"><span>●</span> <span>●</span> <span>●</span></p><div class="tools"></div><div class="own" hidden><p><b>Taking a while?</b> Start your own game while you wait.</p><div class="gs"></div><p><small>Your seat stays open: open the invite link again whenever you like.</small></p></div></div>';
+    wait.innerHTML = '<div class="box"><div class="big"></div><h2></h2><p class="sub"></p><div class="seatsrow"></div><p class="hint" hidden><small>This is taking long. A VPN, a privacy extension that blocks WebRTC, or a strict network can block direct connections between players. Try another browser or network, or ask your friend to send the link again.</small></p><p class="dots" aria-hidden="true"><span>●</span> <span>●</span> <span>●</span></p><div class="tools"></div><div class="own" hidden><p><b>Taking a while?</b> Start your own game while you wait.</p><div class="gs"></div><p><small>Your seat stays open: open the invite link again whenever you like.</small></p></div></div>';
     document.body.appendChild(wait); const gs = wait.querySelector('.gs'); for (const [e, t, u] of OWN) gs.append($('a', { href: u, textContent: e + ' ' + t }));
   }
   const q = k => wait.querySelector(k); q('.big').textContent = s.emoji || '🎲';
@@ -110,8 +111,9 @@ function waiting(s) {
   for (let k = 0; k < (s.empty || 0); k++) { const d = $('div', { className: 'pl empty' }); d.append(faceEl('＋'), $('b', { textContent: 'Open seat' })); row.append(d); }
   const tools = q('.tools'); if (!tools.children.length) { const b = $('button', { type: 'button', textContent: '🔔 Sound & alerts' }); b.addEventListener('click', () => ask(true)); tools.append(b); const i = $('button', { type: 'button', textContent: '📲 Install app' }); i.addEventListener('click', () => ask(true)); tools.append(i); const rt = $('button', { type: 'button', className: 'akretry', textContent: '↻ Try again' }); rt.addEventListener('click', () => location.reload()); tools.append(rt); }
   wait.querySelector('.akretry').hidden = !s.connecting;
+  wait.dataset.conn = s.connecting ? '1' : ''; if (!s.connecting) q('.hint').hidden = true;
   wait.classList.add('on');
-  if (!waitSince) { waitSince = Date.now(); clearInterval(waitTimer); waitTimer = setInterval(() => { if (Date.now() - waitSince > (s.delay || 25000)) { q('.own').hidden = false; clearInterval(waitTimer); } }, 1000); }
+  if (!waitSince) { waitSince = Date.now(); clearInterval(waitTimer); waitTimer = setInterval(() => { const t = Date.now() - waitSince; if (t > 12000 && wait.dataset.conn === '1') q('.hint').hidden = false; if (t > (s.delay || 25000)) { q('.own').hidden = false; if (t > 12000) clearInterval(waitTimer); } }, 1000); }
 }
 
 /* a small button in the page header that reopens the card */
