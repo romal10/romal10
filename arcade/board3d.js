@@ -12,7 +12,7 @@ function create(host, onSquare, opts) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100); scene.fog = null;
-  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 7, exposure: 1.05 });
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 7, exposure: .78, key: .85, fill: .14, rim: .38 });
 
   /* procedural wood grain, so no image files are needed */
   function wood(base, grain, seed) {
@@ -22,8 +22,8 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 90; i++) { g.strokeStyle = grain; g.globalAlpha = .05 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; const y = rnd() * 256, a = rnd() * 9, p = rnd() * 6; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 40 + p) * a); g.stroke(); }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   }
-  const lightSq = S.polished(T, S.marble(T, renderer, '#efe6d6', '#a89a86', 11), .22), darkSq = S.polished(T, S.marble(T, renderer, '#2b2522', '#d8b36a', 29, '#e8c36f'), .2), frame = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .35), gold = S.brass(T);
-  const ivory = new T.MeshPhysicalMaterial({ color: S.lin(T, 0xf3e8d0), roughness: .24, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1 });
+  const lightSq = S.polished(T, S.marble(T, renderer, '#d8cdb8', '#8f8068', 11), .22), darkSq = S.polished(T, S.marble(T, renderer, '#2b2522', '#d8b36a', 29, '#e8c36f'), .2), frame = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .35), gold = S.brass(T);
+  const ivory = new T.MeshPhysicalMaterial({ color: S.lin(T, 0xe3d6bb), roughness: .24, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1 });
   const ebony = new T.MeshPhysicalMaterial({ color: S.lin(T, 0x1d1210), roughness: .16, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3 });
 
   const base = new T.Mesh(new T.BoxGeometry(9.4, .5, 9.4), frame); base.position.y = -.3; base.receiveShadow = true; scene.add(base);
