@@ -2,7 +2,19 @@
 (function () {
 'use strict';
 let ctx = null, muted = false;
-function audio() { if (muted) return null; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { return null; } return ctx; }
+/* Phones only let a page make sound after a touch, and an iPhone's silent switch mutes web audio unless the page asks for "playback".
+   So: the first touch anywhere wakes the audio up, and it is woken again whenever the page comes back to the front. */
+function audio() {
+  if (muted) return null;
+  try {
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+    if (ctx.state !== 'running') ctx.resume();
+  } catch (e) { return null; }
+  return ctx;
+}
+function wake() { const a = audio(); if (!a) return; try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch (e) {} if (a.state === 'running') for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) removeEventListener(ev, wake, true); }
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); });
 function tone(freq, at, len, type, vol, slide) { const a = audio(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .02); }
 /* a short burst of filtered noise: wood knocks, hooves, stone thuds */
 function noise(at, len, vol, freq, q) { const a = audio(); if (!a) return; const n = Math.max(1, Math.floor(a.sampleRate * len)), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
@@ -18,7 +30,9 @@ const PIECE = {
   k: () => { tone(196, 0, .32, 'sawtooth', .07, 190); tone(98, 0, .34, 'sine', .16); tone(262, .2, .5, 'sawtooth', .07, 258); tone(131, .2, .52, 'sine', .16); noise(0, .06, .2, 600, 1); }  // two low, solemn notes
 };
 const SOUNDS = {
-  dice: () => { for (let k = 0; k < 9; k++) tone(180 + Math.random() * 520, k * k * .0075, .05, 'square', .05); },
+  /* a rattle of clacks, then a knock: bright enough for a phone speaker, which cannot play deep or quiet sounds */
+  dice: () => { for (let k = 0; k < 8; k++) { const at = k * .06 + k * k * .004, f = 1800 + Math.random() * 1800; noise(at, .04, .75, f, 3); tone(700 + Math.random() * 500, at, .035, 'triangle', .22); }
+                noise(.62, .1, .7, 900, 1.2); tone(220, .62, .12, 'sine', .3, 90); },
   step: () => tone(520, 0, .07, 'triangle', .08, 300),
   six: () => [659, 880, 1175].forEach((f, k) => tone(f, .5 + k * .08, .18, 'triangle', .12)),
   hit: () => { tone(420, 0, .45, 'sawtooth', .12, 60); tone(140, .05, .3, 'square', .08, 50); },
