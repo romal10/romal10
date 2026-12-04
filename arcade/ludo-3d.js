@@ -20,8 +20,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
-  scene.add(new T.HemisphereLight(0xffffff, 0x442211, .72));
-  const sun = new T.DirectionalLight(0xfff0dd, .75); sun.position.set(-6, 13, 7); sun.castShadow = !low; sun.shadow.mapSize.set(matchMedia('(pointer: coarse)').matches ? 1024 : 2048, matchMedia('(pointer: coarse)').matches ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sun.shadow.bias = -.0004; scene.add(sun);
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8.5, exposure: 1.0, poolY: -.52, poolRadius: 13 });
   const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
   const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
 
@@ -39,15 +38,18 @@ function create(host, onPawn, onDie, onStep, opts) {
     g.fillStyle = '#3a1c10'; g.font = '700 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 550, 558);
     tex.needsUpdate = true;
   }
-  const frameMat = new T.MeshStandardMaterial({ color: 0x4a2312, roughness: .4 });
+  const frameMat = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .3), gold = S.brass(T);
   const frame = shadowed(new T.Mesh(new T.BoxGeometry(11.8, .45, 11.8), frameMat)); frame.position.y = -.28; scene.add(frame);
-  const top = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshStandardMaterial({ map: tex, roughness: .55 })); top.rotation.x = -Math.PI / 2; top.position.y = -.048; top.receiveShadow = true; scene.add(top);
+  const edge = new T.Mesh(new T.BoxGeometry(11.9, .07, 11.9), gold); edge.position.y = -.5; scene.add(edge);
+  const rail = new T.Mesh(new T.BoxGeometry(11.2, .05, 11.2), gold); rail.position.y = -.06; scene.add(rail);
+  const table = new T.Mesh(new T.CylinderGeometry(13.5, 13.9, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); table.position.y = -.68; table.receiveShadow = true; scene.add(table);
+  const top = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshPhysicalMaterial({ map: tex, roughness: .4, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .6 })); top.rotation.x = -Math.PI / 2; top.position.y = -.048; top.receiveShadow = true; scene.add(top);
 
   /* pawns */
   const body = new T.LatheGeometry([[0,0],[.33,0],[.34,.07],[.24,.13],[.13,.42],[.1,.5],[.17,.55],[0,.57]].map(p => new T.Vector2(p[0], p[1])), 32), head = new T.SphereGeometry(.19, 28, 20), halo = new T.RingGeometry(.4, .52, 40);
   const hitGeo = new T.CylinderGeometry(.62, .62, 1.3, 12), hitMat = new T.MeshBasicMaterial({ visible: false });
   const pawns = [0,1,2,3].map(p => [0,1,2,3].map(i => {
-    const material = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .36, metalness: 0, clearcoat: 1, clearcoatRoughness: .07 }), g = new T.Group();   /* moulded plastic with a glossy lacquer, not metal */
+    const material = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .36, metalness: 0, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2 }), g = new T.Group();   /* moulded plastic with a glossy lacquer, not metal */
     const bm = shadowed(new T.Mesh(body, material)); bm.scale.setScalar(1.14); g.add(bm); const h = shadowed(new T.Mesh(head, material)); h.scale.setScalar(1.14); h.position.y = .68 * 1.14; g.add(h);
     const ring = new T.Mesh(halo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.visible = false; g.add(ring);
     const hit = new T.Mesh(hitGeo, hitMat); hit.position.y = .6; g.add(hit);   /* an invisible, generous target so a fingertip finds the pawn */

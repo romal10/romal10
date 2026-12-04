@@ -9,19 +9,16 @@ function create(host, onSquare, opts) {
   let renderer; for (const o of [{ antialias: !low, alpha: true }, { antialias: false, alpha: true }, { antialias: false }]) { try { renderer = new T.WebGLRenderer(o); break; } catch (e) { renderer = null; } } if (!renderer) return null;   /* if one setting is refused, try plainer ones before giving up on 3D */
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .78;
+  
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Four in a Row board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
   let lostTimer = 0;      /* a lost context usually comes back by itself: only give up on 3D if it does not */
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
-  scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .45));
-  const sun = new T.DirectionalLight(0xffd9a8, .95); sun.position.set(-5, 11, 9); sun.castShadow = !low; sun.shadow.mapSize.set(matchMedia('(pointer: coarse)').matches ? 1024 : 2048, matchMedia('(pointer: coarse)').matches ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 10, bottom: -3, near: 1, far: 40 }); sun.shadow.bias = -.0004; scene.add(sun);
-  const rim = new T.DirectionalLight(0xff7a3d, .5); rim.position.set(7, 5, -8); scene.add(rim);
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 9, exposure: 1.0, poolY: .01, poolRadius: 12 });
 
   /* the board: a front plate with 42 round holes, a back plate, two posts and a base */
-  const wood = new T.MeshStandardMaterial({ color: 0x2457b8, roughness: .3, metalness: .15 }), dark = new T.MeshStandardMaterial({ color: 0x0f1f45, roughness: .5 });
+  const wood = S.lacquer(T, 0x1c3f9a, .16), dark = new T.MeshStandardMaterial({ color: S.lin(T, 0x08122b), roughness: .6 }), gold = S.brass(T);
   const shape = new T.Shape(); shape.moveTo(-3.62, -.12); shape.lineTo(3.62, -.12); shape.lineTo(3.62, 6.12); shape.lineTo(-3.62, 6.12); shape.closePath();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const h = new T.Path(); h.absarc(cx(c), ROWS - 1 - r + .5, .45, 0, Math.PI * 2, true); shape.holes.push(h); }
   const frontGeo = new T.ExtrudeGeometry(shape, { depth: .2, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: low ? 20 : 40 });
@@ -30,11 +27,13 @@ function create(host, onSquare, opts) {
   for (const s of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(.3, 6.7, .66), wood); post.position.set(s * 3.78, BASE + 2.95, -.02); post.castShadow = post.receiveShadow = true; scene.add(post);
     const foot = new T.Mesh(new T.BoxGeometry(.5, .4, 1.9), wood); foot.position.set(s * 3.78, .2, 0); foot.castShadow = foot.receiveShadow = true; scene.add(foot); }
   const bar = new T.Mesh(new T.BoxGeometry(7.6, .4, 1.3), wood); bar.position.set(0, .2, 0); bar.castShadow = bar.receiveShadow = true; scene.add(bar);
-  const ground = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: .35 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); ground.position.y = -.15; ground.receiveShadow = true; scene.add(ground);
+  const trim = new T.Mesh(new T.BoxGeometry(7.66, .06, 1.34), gold); trim.position.set(0, .43, 0); scene.add(trim);       /* brass strip on the base */
+  for (const s of [-1, 1]) { const cap = new T.Mesh(new T.BoxGeometry(.34, .1, .7), gold); cap.position.set(s * 3.78, BASE + 6.33, -.02); scene.add(cap); }
 
   /* discs: a coin with a raised rim and a stamped centre */
   const discGeo = new T.CylinderGeometry(.41, .41, .26, low ? 32 : 56), faceGeo = new T.CylinderGeometry(.27, .27, .29, low ? 24 : 40), rimGeo = new T.TorusGeometry(.37, .035, 10, low ? 32 : 56);
-  const mats = [GOLD, RED].map(c => ({ body: new T.MeshStandardMaterial({ color: c, roughness: .25, metalness: .25 }), face: new T.MeshStandardMaterial({ color: new T.Color(c).multiplyScalar(.82), roughness: .3, metalness: .2, emissive: 0x000000 }) }));
+  const mats = [GOLD, RED].map(c => ({ c })).map(m => { const col = S.lin(T, m.c); return { body: new T.MeshPhysicalMaterial({ color: col, roughness: .18, metalness: .35, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2 }), face: new T.MeshPhysicalMaterial({ color: col.clone().multiplyScalar(.75), roughness: .12, metalness: .45, clearcoat: 1, envMapIntensity: 1.4, emissive: 0x000000 }) }; });
   function makeDisc(p) {
     const g = new T.Group(), m = mats[p], body = new T.Mesh(discGeo, m.body), face = new T.Mesh(faceGeo, m.face);
     body.rotation.x = face.rotation.x = Math.PI / 2; body.castShadow = true; g.add(body, face);
@@ -100,7 +99,7 @@ function create(host, onSquare, opts) {
     const pulse = .5 + .5 * Math.sin(now / 160);
     for (let i = 0; i < discs.length; i++) { const d = discs[i]; if (!d) continue; const on = win && win.includes(i) && !calm;
       d.userData.face.emissive.setHex(on ? (d.userData.p ? 0xff5a2d : 0xffb000) : 0x000000); d.userData.face.emissiveIntensity = on ? .3 + pulse * .9 : 0; d.scale.setScalar(on ? 1 + pulse * .1 : 1); }
-    ghost.visible = canPlay && hover >= 0 && !win; if (ghost.visible) { ghost.position.set(cx(hover), 7.1 + Math.sin(now / 240) * .08, 0); const col = turn ? RED : GOLD; ghost.traverse(o => { if (o.isMesh) o.material.color.setHex(col); }); }
+    ghost.visible = canPlay && hover >= 0 && !win; if (ghost.visible) { ghost.position.set(cx(hover), 7.1 + Math.sin(now / 240) * .08, 0); const col = turn ? RED : GOLD; ghost.traverse(o => { if (o.isMesh) o.material.color.copy(S.lin(T, col)); }); }
     arrow.visible = hint >= 0 && canPlay && !win; if (arrow.visible) { arrow.position.set(cx(hint), 7.2 + Math.abs(Math.sin(now / 260)) * .35, 0); }
     lastRing.visible = lastSq >= 0 && !!discs[lastSq] && !falling.length; if (lastRing.visible) { lastRing.position.set(cx(lastSq % COLS), cy(Math.floor(lastSq / COLS)), .32); lastRing.material.opacity = .45 + pulse * .4; }
     const fit = Math.max(1, 4.9 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 14.2), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (4.5 * Math.cos(elevation) + 1.2 * Math.sin(elevation)) * 1.12 / tv * (dist / 14.2)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
