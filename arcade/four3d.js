@@ -27,7 +27,7 @@ function create(host, onSquare, opts) {
   for (const s of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(.3, 6.7, .66), wood); post.position.set(s * 3.78, BASE + 2.95, -.02); post.castShadow = post.receiveShadow = true; scene.add(post);
     const foot = new T.Mesh(new T.BoxGeometry(.5, .4, 1.9), wood); foot.position.set(s * 3.78, .2, 0); foot.castShadow = foot.receiveShadow = true; scene.add(foot); }
   const bar = new T.Mesh(new T.BoxGeometry(7.6, .4, 1.3), wood); bar.position.set(0, .2, 0); bar.castShadow = bar.receiveShadow = true; scene.add(bar);
-  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); ground.position.y = -.15; ground.receiveShadow = true; scene.add(ground);
+  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.table(T, renderer)); ground.position.y = -.15; ground.receiveShadow = true; scene.add(ground);
   const trim = new T.Mesh(new T.BoxGeometry(7.66, .06, 1.34), gold); trim.position.set(0, .43, 0); scene.add(trim);       /* brass strip on the base */
   for (const s of [-1, 1]) { const cap = new T.Mesh(new T.BoxGeometry(.34, .1, .7), gold); cap.position.set(s * 3.78, BASE + 6.33, -.02); scene.add(cap); }
 

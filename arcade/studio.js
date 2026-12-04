@@ -83,5 +83,8 @@ const brass = T => new T.MeshStandardMaterial({ color: lin(T, 0xd9a441), metalne
 const lacquer = (T, hex, rough) => new T.MeshPhysicalMaterial({ color: lin(T, hex), roughness: rough === undefined ? .2 : rough, metalness: 0, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1 });
 const polished = (T, map, rough) => new T.MeshPhysicalMaterial({ map, roughness: rough === undefined ? .3 : rough, metalness: 0, clearcoat: .85, clearcoatRoughness: .1, envMapIntensity: 1 });
 
-window.Studio = { lin, env, pool, rig, setup, marble, wood, velvet, brass, lacquer, polished };
+/* the table under the board: matte, so it does not mirror the soft boxes into a pale wash */
+const table = (T, renderer) => new T.MeshStandardMaterial({ map: wood(T, renderer, '#2a120b', '#0c0402', 71), roughness: .7, metalness: 0, envMapIntensity: .2 });
+
+window.Studio = { table, lin, env, pool, rig, setup, marble, wood, velvet, brass, lacquer, polished };
 })();
