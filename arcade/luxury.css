@@ -1,0 +1,34 @@
+/* Luxury studio skin for the in-game bars and buttons: dark glass, brass hairlines, a gold primary action.
+   Loaded last, changes colour, borders, shadow and type only, never layout. */
+:root{--brass:#d9a441;--brass-hi:#f6dc9a;--brass-lo:#8a6320;--glass:#140b0cd9;--glass2:#1d0f10e6;--hair:#d9a44155;--ink:#fff3e0;--soft:#d9bfa4;--line:#d9a44140}
+/* buttons and selects: smoked glass with a brass hairline */
+button,select,.chip,.fsbtn,.mchip{font-weight:600;letter-spacing:.2px;color:var(--ink);background:linear-gradient(180deg,#2a1714e6,#150b0bf2);border:1px solid var(--hair);box-shadow:inset 0 1px 0 #ffffff14,0 2px 8px #0006}
+button:hover:not(:disabled),.chip:hover,select:hover{border-color:var(--brass);box-shadow:inset 0 1px 0 #ffffff1f,0 6px 20px #000a,0 0 0 1px #d9a44133}
+/* the primary action: brushed gold */
+button[aria-pressed=true],button.main,.mdock button.main{background:linear-gradient(180deg,var(--brass-hi),var(--brass) 55%,#b9821f);color:#241203;border-color:#f6dc9a99;font-weight:800;text-shadow:0 1px 0 #ffffff55;box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #0000002e,0 4px 14px #d9a44150}
+button:focus-visible,select:focus-visible,.chip:focus-visible{outline:2px solid var(--brass-hi);outline-offset:2px}
+input[type=text],#msg,#link{background:#0b0606aa;border:1px solid var(--hair);color:var(--ink)}
+/* panels and bars */
+.panel,.dsheet .pbody{background:linear-gradient(180deg,var(--glass2),var(--glass));border:1px solid var(--hair);box-shadow:inset 0 1px 0 #ffffff10,0 18px 50px #0008}
+.pbar,.turnbanner{background:linear-gradient(180deg,#1d0f10f2,#0f0808f2);border:1px solid var(--hair);box-shadow:inset 0 1px 0 #ffffff12,0 6px 18px #0007}
+.pbar.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),0 0 26px #d9a44166}
+.pbar .face,.turnbanner .face,.nametag .face{border-color:var(--brass)}
+.pbar b,.turnbanner b{font-weight:700;letter-spacing:.2px}
+#status,#xstat{font-weight:700;letter-spacing:.2px;text-shadow:0 2px 10px #000b}
+.tip,.small{color:var(--soft)}
+/* Ludo name tags and turn banner keep each player's colour but sit in the same glass */
+.nametag{background:linear-gradient(180deg,#1d0f10ea,#0c0707ea);box-shadow:0 4px 14px #0008}
+.turnbanner{border-width:2px}
+/* expand bar */
+#xbar{background:linear-gradient(#0c0606e6,#0c060600)}#xbar button{background:linear-gradient(180deg,#2a1714e6,#150b0bf2);border-color:var(--hair);backdrop-filter:blur(8px)}
+#xbar button.main{background:linear-gradient(180deg,var(--brass-hi),var(--brass) 55%,#b9821f);color:#241203;border-color:#f6dc9a99}
+/* phone full view: HUD chips, dock and dice sheet */
+.mhud .mchip{background:linear-gradient(180deg,#1d0f10ee,#0d0707ee);border:1px solid var(--hair);box-shadow:0 4px 14px #0008}
+.mdock{background:linear-gradient(0deg,#0b0606f2,#0b060600)}
+.dsheet{background:#07030499}.dsheet .pbody{border-radius:22px}
+dialog{background:linear-gradient(170deg,#2a1512,#0e0707);border:1px solid var(--brass);box-shadow:0 30px 90px #000c,0 0 0 1px #0008}
+dialog::backdrop{background:#000b}
+/* tabs / game switcher */
+#views button,.tabs button{border-radius:999px}
+::selection{background:#d9a44166}
+@media (prefers-reduced-motion:no-preference){button{transition:transform .15s,box-shadow .2s,border-color .2s}}
