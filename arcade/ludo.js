@@ -135,12 +135,12 @@ function showMessage(m) {
   say(m.from, m.text.slice(0, 200), Number.isInteger(m.to) && m.to >= 0 && room.seats[m.to] ? m.to : undefined); Reactions.toast(room.seats[m.from], (Number.isInteger(m.to) && m.to >= 0 ? '🔒 ' : '') + m.text); FX.play('chat');
 }
 function relay(m) {                                   // creator delivers to the table or to one player
-  if (m.to >= 0) { for (const seat of new Set([m.to, m.from])) { if (seat === 0) showMessage(m); else if (conns.get(seat)) conns.get(seat).send(m); } }
+  if (m.to >= 0) { for (const seat of new Set([m.to, m.from])) { if (seat === 0) showMessage(m); else if (conns.get(seat) && conns.get(seat).open) conns.get(seat).send(m); else if (m.from === 0) say(-1, '⚠ ' + room.seats[seat].name + ' is not connected, so your private message was not delivered.'); } }
   else { showMessage(m); for (const c of conns.values()) if (c.open) c.send(m); }
 }
 function sendChat(msg) {
   const from = room.mode === 'local' && room.phase === 'play' ? room.game.turn : mySeat, m = Object.assign({ from }, msg);
-  if (role === 'host') relay(m); else if (hostConn && hostConn.open) hostConn.send(m);
+  if (role === 'host') relay(m); else if (hostConn && hostConn.open) hostConn.send(m); else say(-1, '⚠ Not connected to the table, so that was not sent.');
 }
 
 /* ---------- online ---------- */
@@ -153,7 +153,7 @@ function open(id) {
   peer.on('connection', c => c.on('open', () => welcome(c)));
 }
 function welcome(c) {
-  let seat = -1, lastTalk = 0;
+  let seat = -1, lastTalk = 0, lastChat = 0;
   const drop = () => { try { c.close(); } catch (e) {} };
   const greet = setTimeout(() => { if (seat < 0) drop(); }, 15000);
   c.on('data', d => {
@@ -175,10 +175,13 @@ function welcome(c) {
       if (d.t === 'roll') doRoll(); else if (Number.isInteger(d.i)) doMove(d.i);
     } else if (d.t === 'rule' && typeof d.id === 'string' && Object.prototype.hasOwnProperty.call(room.rules, d.id)) { setRule(d.id, d.on === true, seat); publish(); }
     else if (d.t === 'profile') { Object.assign(room.seats[seat], { name: cleanName(d.name, room.seats[seat].name), avatar: cleanFace(d.avatar), color: cleanColor(d.color, room.seats[seat].color) }); publish(); }
-    else if ((d.t === 'chat' || d.t === 'react') && Date.now() - lastTalk > (d.t === 'react' ? 120 : 500)) {
-      lastTalk = Date.now(); const to = Number.isInteger(d.to) && d.to >= 0 && d.to !== seat && (d.to === 0 || conns.has(d.to)) ? d.to : -1;
-      if (d.t === 'react') { if (REACTS.includes(d.e)) relay({ t: 'react', from: seat, to: -1, e: d.e }); }
-      else if (typeof d.text === 'string' && d.text.trim()) relay({ t: 'chat', from: seat, to, text: d.text.slice(0, 200) });
+    else if ((d.t === 'chat' && Date.now() - lastChat > 400) || (d.t === 'react' && Date.now() - lastTalk > 120)) {
+      if (d.t === 'react') { lastTalk = Date.now(); if (REACTS.includes(d.e)) relay({ t: 'react', from: seat, to: -1, e: d.e }); }
+      else if (typeof d.text === 'string' && d.text.trim()) {
+        lastChat = Date.now(); const priv = Number.isInteger(d.to) && d.to >= 0 && d.to !== seat;
+        if (priv && !(d.to === 0 || (conns.get(d.to) && conns.get(d.to).open))) c.send({ t: 'note', text: '⚠ That player is not connected, so your private message was not sent.' });   /* never turn a private message into a public one */
+        else relay({ t: 'chat', from: seat, to: priv ? d.to : -1, text: d.text.slice(0, 200) });
+      }
     }
   });
   c.on('close', () => { if (seat < 0 || conns.get(seat) !== c) return; conns.delete(seat); say(-1, room.seats[seat].name + (room.phase === 'play' ? ' left. RomaX plays for them until they return.' : ' left the table.'));
@@ -204,6 +207,7 @@ function join(id) {
       if (!d || typeof d !== 'object') return;
       if (d.t === 'full') { notice = 'This table is full.'; return render(); }
       if (d.t === 'chat' || d.t === 'react') return showMessage(d);
+      if (d.t === 'note' && typeof d.text === 'string') { say(-1, d.text.slice(0, 200)); return Reactions.toast({ name: '', color: '#ffd36e', avatar: '⚠' }, d.text.slice(0, 120)); }
       if (d.t !== 'room' || ![1, 2, 3].includes(d.you) || !goodRoom(d.room)) return;
       for (const s of d.room.seats) { s.name = cleanName(s.name, 'Player'); s.avatar = cleanFace(s.avatar); s.color = cleanColor(s.color, '#888888'); }
       room = d.room; mySeat = d.you; notice = ''; if (room.phase === 'play') gameId = gameId || id; else gameId = ''; render();
