@@ -2,7 +2,7 @@
    Same small interface as Board3D / Four3D: create(host, onSquare, opts) -> { update, resize, resetView, topView, destroy }. Needs three.js. */
 (function () {
 'use strict';
-const N = 8, GOLD = 0xffc83d, RED = 0xd9381f, DISC_Y = .09;
+const N = 8, GOLD = 0xe2a21c, RED = 0xb8142a, DISC_Y = .09;
 const sx = i => (i & 7) - 3.5, sz = i => (i >> 3) - 3.5;
 function create(host, onSquare, opts) {
   const T = window.THREE; if (!T) return null; opts = opts || {}; const low = !!opts.low; let alive = true;
@@ -30,7 +30,7 @@ function create(host, onSquare, opts) {
 
   /* discs: gold on one face, red on the other, so a flip really turns it over */
   const sideMat = new T.MeshPhysicalMaterial({ color: lin(0x2a1a0c), roughness: .25, metalness: .6, clearcoat: 1 });
-  const goldMat = new T.MeshPhysicalMaterial({ color: lin(GOLD), roughness: .2, metalness: .75, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.8 }), redMat = new T.MeshPhysicalMaterial({ color: lin(RED), roughness: .12, metalness: .2, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 2.2 });
+  const goldMat = new T.MeshPhysicalMaterial({ color: lin(GOLD), roughness: .32, metalness: .4, clearcoat: .6, clearcoatRoughness: .1, envMapIntensity: .8 }), redMat = new T.MeshPhysicalMaterial({ color: lin(RED), roughness: .3, metalness: 0, clearcoat: .7, clearcoatRoughness: .08, envMapIntensity: .8 });
   const discGeo = new T.CylinderGeometry(.4, .4, .16, low ? 32 : 56), mats = [sideMat, goldMat, redMat];
   function makeDisc(p) { const m = new T.Mesh(discGeo, mats); m.castShadow = true; m.rotation.x = p ? Math.PI : 0; m.userData = { p, rx: m.rotation.x }; return m; }
   const discs = new Array(64).fill(null), anim = [];
