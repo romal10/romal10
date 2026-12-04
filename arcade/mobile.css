@@ -253,4 +253,4 @@ body.mfull .layout>div>section.panel:first-child{padding-left:0;padding-right:0}
 body.mfull .layout>div>section.panel:first-child .pbar{transform:scale(.82);transform-origin:center;opacity:.92}
 body.mfull #status{font-size:15px;text-shadow:0 2px 8px #000}
 /* chess full-screen board: no 2D / Top view buttons, just the board */
-body.mfull #views{display:none!important}
+body.mfull[data-game=chess] #views,body.mfull[data-game=reversi] #views{display:none!important}

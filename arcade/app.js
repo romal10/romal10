@@ -221,6 +221,7 @@ function glide(before, now, flipped) {
 }
 function ring(r, delay) { const d = document.createElement('div'); d.className = 'landring'; d.style.cssText = 'left:' + (r.left + r.width * .05) + 'px;top:' + (r.top + r.height * .05) + 'px;width:' + r.width * .9 + 'px;height:' + r.height * .9 + 'px;animation-delay:' + delay + 'ms;opacity:0;animation-fill-mode:both'; document.body.appendChild(d); setTimeout(() => d.remove(), delay + 700); }
 function render() {
+  document.body.dataset.game = gid;
   const g = G(), end = g.status(state), board = $('board'), who = seat(), ps = people();
   const moves = !end && who === 'me' ? g.moves(state) : [], last = hist[hist.length - 1], tip = renderHelp(end), tm = tip && tip.move;
   const view = mode === 'local' ? 0 : mySide(), flipped = gid === 'chess' && view === 1 && (mode === 'cpu' || mode === 'online');
