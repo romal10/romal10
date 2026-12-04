@@ -132,7 +132,7 @@ function showMessage(m) {
   if (!m || !Number.isInteger(m.from) || !room.seats[m.from]) return;
   if (m.t === 'react') { if (REACTS.includes(m.e)) { const n = Reactions.burst(m.e, room.seats[m.from]); if (n === 1) say(m.from, m.e); FX.play('chat'); } return; }
   if (typeof m.text !== 'string') return;
-  say(m.from, m.text.slice(0, 200), Number.isInteger(m.to) && m.to >= 0 && room.seats[m.to] ? m.to : undefined); Reactions.toast(room.seats[m.from], (Number.isInteger(m.to) && m.to >= 0 ? '🔒 ' : '') + m.text); FX.play('chat');
+  say(m.from, m.text.slice(0, 200), Number.isInteger(m.to) && m.to >= 0 && room.seats[m.to] ? m.to : undefined); Reactions.toast(room.seats[m.from], (Number.isInteger(m.to) && m.to >= 0 ? '🔒 ' : '') + m.text); FX.play('chat'); if (window.AppKit && m.from !== mySeat) AppKit.notify(room.seats[m.from].name + (m.to >= 0 ? ' (private)' : ''), m.text.slice(0, 120), 'chat');
 }
 function relay(m) {                                   // creator delivers to the table or to one player
   if (m.to >= 0) { for (const seat of new Set([m.to, m.from])) { if (seat === 0) showMessage(m); else if (conns.get(seat) && conns.get(seat).open) conns.get(seat).send(m); else if (m.from === 0) say(-1, '⚠ ' + room.seats[seat].name + ' is not connected, so your private message was not delivered.'); } }
@@ -346,7 +346,7 @@ function renderGame() {
   if (!jump) {
     if (room.rollSerial !== last.roll && g.last) { FX.play('dice'); if (g.die === 6) FX.play('six'); }
     if (g.captures.reduce((a, b) => a + b) > last.hits) { FX.play('hit'); if (g.hit >= 0) { say(-1, '💥 ' + room.seats[g.hit].name + ' was sent home!'); Reactions.pop('💥 ' + room.seats[g.hit].name + ' sent home!', room.seats[g.hit].color); } }
-    if (p !== last.turn && mine) FX.play('turn');
+    if (p !== last.turn && mine) { FX.play('turn'); if (window.AppKit) AppKit.notify('🎲 Your turn', 'Roll the die!', 'turn'); }
     if (g.winner >= 0 && last.winner < 0) celebrate(g);
   }
   last = { id: gameId, roll: room.rollSerial, hits: g.captures.reduce((a, b) => a + b), turn: p, winner: g.winner };
@@ -369,6 +369,12 @@ function render() {
   const playing = room.phase === 'play'; $('lobby').hidden = playing; $('game').hidden = !playing;
   const chat = room.mode === 'online'; $('chatbox').hidden = !chat; if (rxdock) rxdock.show(chat); document.querySelector('main').classList.toggle('chatting', chat);
   const to = $('to'), keep = to.value; to.textContent = ''; to.add(new Option('Everyone', '-1')); room.seats.forEach((s, p) => { if (p !== mySeat && (s.kind === 'guest' || s.kind === 'host') && active().includes(p)) to.add(new Option('🔒 ' + s.name, p)); }); to.value = [...to.options].some(o => o.value === keep) ? keep : '-1';
+  if (window.AppKit) {
+    const hold = role === 'guest' && peer && !playing && (!notice || /^Connecting/.test(notice));
+    if (!hold) AppKit.waiting(null);
+    else if (!(mySeat > 0)) AppKit.waiting({ game: 'Ludo Royale', emoji: '🎲', connecting: true });
+    else { const act = active(); AppKit.waiting({ game: 'Ludo Royale', emoji: '🎲', host: room.seats[0], players: act.filter(p => room.seats[p].kind === 'host' || room.seats[p].kind === 'guest').map(p => Object.assign({}, room.seats[p], { me: p === mySeat, host: p === 0 })), empty: act.filter(p => room.seats[p].kind === 'cpu').length }); }
+  }
   if (playing) renderGame(); else { last = null; clearTags(); renderLobby(); if (window.LudoMobile) window.LudoMobile.leave(); }
 }
 
@@ -403,5 +409,5 @@ $('tagreset').addEventListener('click', () => Social.resetTags('ludo.tag.'));
 window.addEventListener('hashchange', () => location.reload());
 window.__ludo = { room: () => room };
 store('profile', me); applyLook(); room = newRoom(invite ? 'online' : 'romax'); renderMe();
-if (invite) { room.mode = 'online'; render(); Invite.ask({ game: 'Ludo Royale', emoji: '🎲', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); renderMe(); join(invite); }); } else { render(); if (!load('seenHelp', false) && !(window.Mobile && Mobile.mobile())) { store('seenHelp', true); $('how').showModal(); } }
+if (invite) { room.mode = 'online'; render(); Invite.ask({ game: 'Ludo Royale', emoji: '🎲', me, icons: ICONS }).then(p => { me.name = p.name; me.avatar = p.avatar; store('profile', me); renderMe(); if (window.AppKit) AppKit.allow(); join(invite); }); } else { render(); if (!load('seenHelp', false) && !(window.Mobile && Mobile.mobile())) { store('seenHelp', true); $('how').showModal(); } }
 })();
