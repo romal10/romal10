@@ -15,7 +15,7 @@ function create(host, onSquare, opts) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(34, 1.2, .1, 120);
-  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8, exposure: 1.0, poolY: -.52 });
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8, exposure: .76, key: .85, fill: .14, rim: .38, poolY: -.52 });
 
   const lin = h => new T.Color(h).convertSRGBToLinear();      /* r128 does not convert hex colours itself, so without this everything looks washed out */
   /* board: frame, felt, thin grid lines, little corner studs */
