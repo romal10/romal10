@@ -6,16 +6,13 @@ function create(host, onSquare, opts) {
   let renderer; for (const o of [{ antialias: !low, alpha: true }, { antialias: false, alpha: true }, { antialias: false }]) { try { renderer = new T.WebGLRenderer(o); break; } catch (e) { renderer = null; } } if (!renderer) return null;   /* if one setting is refused, try plainer ones before giving up on 3D */
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D chess board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
   let lostTimer = 0;      /* a lost context usually comes back by itself: only give up on 3D if it does not */
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100);
-  scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .55));
-  const sun = new T.DirectionalLight(0xffd9a8, 1.15); sun.position.set(-5, 11, 6); sun.castShadow = !low; sun.shadow.mapSize.set(matchMedia('(pointer: coarse)').matches ? 1024 : 2048, matchMedia('(pointer: coarse)').matches ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); sun.shadow.bias = -.0004; scene.add(sun);
-  const rim = new T.DirectionalLight(0xff7a3d, .45); rim.position.set(7, 4, -8); scene.add(rim);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.25, .1, 100); scene.fog = null;
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 7, exposure: 1.05 });
 
   /* procedural wood grain, so no image files are needed */
   function wood(base, grain, seed) {
@@ -25,18 +22,21 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 90; i++) { g.strokeStyle = grain; g.globalAlpha = .05 + rnd() * .22; g.lineWidth = .5 + rnd() * 3; const y = rnd() * 256, a = rnd() * 9, p = rnd() * 6; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + Math.sin(x / 40 + p) * a); g.stroke(); }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   }
-  const mat = (map, rough, extra) => new T.MeshStandardMaterial(Object.assign({ map, roughness: rough, metalness: .05 }, extra));
-  const lightSq = mat(wood('#e8c796', '#8a5a2c', 11), .45), darkSq = mat(wood('#8a4a26', '#2c1207', 29), .45), frame = mat(wood('#4a2312', '#150804', 47), .4);
-  const ivory = mat(wood('#f1ddb6', '#b58a55', 5), .28), ebony = mat(wood('#3b1d12', '#0d0402', 83), .24, { metalness: .15 });
+  const lightSq = S.polished(T, S.marble(T, renderer, '#efe6d6', '#a89a86', 11), .22), darkSq = S.polished(T, S.marble(T, renderer, '#2b2522', '#d8b36a', 29, '#e8c36f'), .2), frame = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .35), gold = S.brass(T);
+  const ivory = new T.MeshPhysicalMaterial({ color: S.lin(T, 0xf3e8d0), roughness: .24, clearcoat: 1, clearcoatRoughness: .05, sheen: .4, envMapIntensity: 1 });
+  const ebony = new T.MeshPhysicalMaterial({ color: S.lin(T, 0x1d1210), roughness: .16, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3 });
 
   const base = new T.Mesh(new T.BoxGeometry(9.4, .5, 9.4), frame); base.position.y = -.3; base.receiveShadow = true; scene.add(base);
+  const inlay = new T.Mesh(new T.BoxGeometry(8.3, .06, 8.3), gold); inlay.position.y = -.07; scene.add(inlay);
+  const edge = new T.Mesh(new T.BoxGeometry(9.5, .08, 9.5), gold); edge.position.y = -.58; scene.add(edge);
+  const table = new T.Mesh(new T.CylinderGeometry(11, 11.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); table.position.y = -.74; table.receiveShadow = true; scene.add(table);
   const squares = [], marks = [];
   const pos = i => new T.Vector3((i % 8) - 3.5, 0, Math.floor(i / 8) - 3.5);
   for (let i = 0; i < 64; i++) {
     const m = new T.Mesh(new T.BoxGeometry(1, .12, 1), ((i >> 3) + (i & 7)) % 2 ? darkSq : lightSq);
     m.position.copy(pos(i)); m.position.y = -.06; m.receiveShadow = true; m.userData.sq = i; scene.add(m); squares.push(m);
   }
-  function label(text, x, z) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ffcf94'; g.font = '600 40px -apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 32, 34);
+  function label(text, x, z) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#e9c27a'; g.font = '600 40px -apple-system,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 32, 34);
     const m = new T.Mesh(new T.PlaneGeometry(.38, .38), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, -.035, z); scene.add(m); return m; }
   const labels = [];
   for (let i = 0; i < 8; i++) labels.push(label('abcdefgh'[i], i - 3.5, 4.34), label(String(8 - i), -4.34, i - 3.5), label('abcdefgh'[i], i - 3.5, -4.34), label(String(8 - i), 4.34, i - 3.5));
@@ -60,10 +60,12 @@ function create(host, onSquare, opts) {
   const headGeo = new T.ExtrudeGeometry(horse, { depth: .16, bevelEnabled: true, bevelThickness: .05, bevelSize: .035, bevelSegments: 4, curveSegments: 24 }); headGeo.translate(0, 0, -.08);
   const crenel = new T.BoxGeometry(.12, .12, .09), crossV = new T.BoxGeometry(.075, .3, .075), crossH = new T.BoxGeometry(.22, .075, .075), pearl = new T.SphereGeometry(.043, 12, 10), eye = new T.SphereGeometry(.028, 10, 8);
 
+  const collar = new T.TorusGeometry(.265, .028, 10, 40); collar.rotateX(Math.PI / 2);
   function piece(code) {
     const type = code.toLowerCase(), white = code !== type, m = white ? ivory : ebony, g = new T.Group();
     const add = (geo, x, y, z, material) => { const mesh = new T.Mesh(geo, material || m); mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); return mesh; };
     add(GEO[type], 0, 0, 0);
+    add(collar, 0, .2, 0, gold).scale.setScalar(1);
     if (type === 'r') for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; add(crenel, Math.cos(t) * .21, .9, Math.sin(t) * .21).rotation.y = Math.PI / 2 - t; }
     if (type === 'k') { add(crossV, 0, 1.41, 0); add(crossH, 0, 1.44, 0); }
     if (type === 'q') for (let a = 0; a < 10; a++) { const t = a * Math.PI / 5; add(pearl, Math.cos(t) * .26, 1.22, Math.sin(t) * .26); }

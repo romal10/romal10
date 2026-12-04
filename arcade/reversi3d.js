@@ -9,29 +9,28 @@ function create(host, onSquare, opts) {
   let renderer; for (const o of [{ antialias: !low, alpha: true }, { antialias: false, alpha: true }, { antialias: false }]) { try { renderer = new T.WebGLRenderer(o); break; } catch (e) { renderer = null; } } if (!renderer) return null;
   if (!renderer.getContext() || renderer.getContext().isContextLost()) return null;
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
+  
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D Reversi board. Use the 2D view for keyboard play.'); host.appendChild(canvas);
   let lostTimer = 0;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(34, 1.2, .1, 120);
-  scene.add(new T.HemisphereLight(0xfff1dd, 0x2a1008, .5));
-  const sun = new T.DirectionalLight(0xffd9a8, .95); sun.position.set(-6, 12, 7); sun.castShadow = !low; const sm = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 }); sun.shadow.bias = -.0004; scene.add(sun);
-  const rim = new T.DirectionalLight(0xff7a3d, .45); rim.position.set(7, 5, -8); scene.add(rim);
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8, exposure: 1.0, poolY: -.52 });
 
   const lin = h => new T.Color(h).convertSRGBToLinear();      /* r128 does not convert hex colours itself, so without this everything looks washed out */
   /* board: frame, felt, thin grid lines, little corner studs */
-  const wood = new T.MeshStandardMaterial({ color: lin(0x5a2f16), roughness: .55 }), felt = new T.MeshStandardMaterial({ color: lin(0x0d5a30), roughness: .95 }), line = new T.MeshStandardMaterial({ color: lin(0x0b3d22), roughness: 1 });
+  const wood = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .3), felt = new T.MeshStandardMaterial({ map: S.velvet(T, renderer, '#0e6a3a', 5), roughness: 1, metalness: 0, envMapIntensity: .15 }), line = new T.MeshStandardMaterial({ color: lin(0x0a3b21), roughness: 1 }), gold = S.brass(T);
   const frame = new T.Mesh(new T.BoxGeometry(9.7, .5, 9.7), wood); frame.position.y = -.27; frame.castShadow = frame.receiveShadow = true; scene.add(frame);
   const top = new T.Mesh(new T.BoxGeometry(8, .08, 8), felt); top.position.y = -.04; top.receiveShadow = true; scene.add(top);
+  const inlay = new T.Mesh(new T.BoxGeometry(8.3, .05, 8.3), gold); inlay.position.y = -.07; scene.add(inlay);
+  const edge = new T.Mesh(new T.BoxGeometry(9.8, .07, 9.8), gold); edge.position.y = -.5; scene.add(edge);
   for (let k = 0; k <= N; k++) { const a = new T.Mesh(new T.BoxGeometry(8, .02, .03), line), b = new T.Mesh(new T.BoxGeometry(.03, .02, 8), line); a.position.set(0, 0, k - 4); b.position.set(k - 4, 0, 0); scene.add(a, b); }
   for (const x of [-2, 2]) for (const z of [-2, 2]) { const s = new T.Mesh(new T.CylinderGeometry(.07, .07, .03, 16), line); s.position.set(x, .01, z); scene.add(s); }
-  const ground = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: .35 })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.53; ground.receiveShadow = true; scene.add(ground);
+  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); ground.position.y = -.69; ground.receiveShadow = true; scene.add(ground);
 
   /* discs: gold on one face, red on the other, so a flip really turns it over */
-  const sideMat = new T.MeshStandardMaterial({ color: lin(0x3a1507), roughness: .4 });
-  const goldMat = new T.MeshStandardMaterial({ color: lin(GOLD), roughness: .3, metalness: .2 }), redMat = new T.MeshStandardMaterial({ color: lin(RED), roughness: .3, metalness: .2 });
+  const sideMat = new T.MeshPhysicalMaterial({ color: lin(0x2a1a0c), roughness: .25, metalness: .6, clearcoat: 1 });
+  const goldMat = new T.MeshPhysicalMaterial({ color: lin(GOLD), roughness: .16, metalness: .4, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 }), redMat = new T.MeshPhysicalMaterial({ color: lin(RED), roughness: .16, metalness: .3, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 });
   const discGeo = new T.CylinderGeometry(.4, .4, .16, low ? 32 : 56), mats = [sideMat, goldMat, redMat];
   function makeDisc(p) { const m = new T.Mesh(discGeo, mats); m.castShadow = true; m.rotation.x = p ? Math.PI : 0; m.userData = { p, rx: m.rotation.x }; return m; }
   const discs = new Array(64).fill(null), anim = [];
