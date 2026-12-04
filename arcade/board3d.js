@@ -106,7 +106,8 @@ function create(host, onSquare, opts) {
   const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
-    camera.position.set(Math.sin(azimuth) * r * fit, Math.sin(E) * Dd * fit, Math.cos(azimuth) * r * fit); camera.lookAt(0, -.1, 0);
+    const tv = Math.tan(camera.fov * Math.PI / 360), k = Math.max(fit, (5.4 * Math.sin(E) + 1.7 * Math.cos(E)) * 1.1 / tv * (Dd / 15) / Dd);   /* also fit the board's height, so a short landscape phone screen still shows every rank */
+    camera.position.set(Math.sin(azimuth) * r * k, Math.sin(E) * Dd * k, Math.cos(azimuth) * r * k); camera.lookAt(0, -.1, 0);
   }
   let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);

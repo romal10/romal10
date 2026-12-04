@@ -91,7 +91,7 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 64; i++) { const h = hintMeshes[i], on = canPlay && hints.includes(i); h.visible = on; if (on) h.scale.setScalar(1 + pulse * .35); }
     hoverMark.visible = canPlay && hover >= 0 && hints.includes(hover); if (hoverMark.visible) hoverMark.position.set(sx(hover), .025, sz(hover));
     lastRing.visible = lastSq >= 0 && !!discs[lastSq] && !anim.length; if (lastRing.visible) { lastRing.position.set(sx(lastSq), .2, sz(lastSq)); lastRing.material.opacity = .45 + pulse * .4; }
-    const fit = Math.max(1, 5.6 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), D = dist * fit, r = D * Math.cos(elevation);
+    const fit = Math.max(1, 5.6 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (5.0 * Math.sin(elevation) + .8 * Math.cos(elevation)) * 1.12 / tv * (dist / 13)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
     camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
   })(before);

@@ -475,6 +475,20 @@ if (role === 'guest') { mode = 'online'; chips(); render(); window.Invite.ask({ 
     if (e.key === 'Escape' && window.Mobile.full()) window.Mobile.setFull(false);
     else if ((e.key === 'f' || e.key === 'F') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) b.click(); });
   window.addEventListener('resize', () => { if (three) three.resize(); });
-  row.append(b, wa); sec.prepend(row);
+  /* a game menu that works inside the full-screen board: new game, undo, opponent, strength, side */
+  const gm = document.createElement('dialog'); gm.id = 'gmenu';
+  gm.innerHTML = '<h2>☰ Game menu</h2><div class="row" id="gm-main"></div><div class="row" id="gm-sel"></div><div class="row" id="gm-modes"></div><form method="dialog"><button class="main">Back to the game</button></form>';
+  document.body.appendChild(gm);
+  const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'gmbtn'; mb.textContent = '☰ Menu';
+  const proxyBtn = (box, label, src, cls) => { const x = $(src); if (!x || x.hidden) return; const c = document.createElement('button'); c.type = 'button'; c.textContent = label; if (cls) c.className = cls; c.addEventListener('click', () => { gm.close(); x.click(); }); box.appendChild(c); };
+  const proxySel = (box, src) => { const x = $(src); if (!x || x.hidden) return; const c = document.createElement('select'); c.setAttribute('aria-label', x.getAttribute('aria-label') || ''); for (const o of x.options) c.add(new Option(o.textContent, o.value)); c.value = x.value; c.addEventListener('change', () => { x.value = c.value; x.dispatchEvent(new Event('change', { bubbles: true })); gm.close(); }); box.appendChild(c); };
+  mb.addEventListener('click', () => {
+    for (const id of ['gm-main', 'gm-sel', 'gm-modes']) $(id).textContent = '';
+    proxyBtn($('gm-main'), '🔄 New game', 'again', 'main'); proxyBtn($('gm-main'), '↩ Undo', 'undo');
+    proxySel($('gm-sel'), 'level'); proxySel($('gm-sel'), 'side');
+    [...$('modes').children].forEach(m => { const c = document.createElement('button'); c.type = 'button'; c.textContent = m.textContent; c.setAttribute('aria-pressed', m.getAttribute('aria-pressed') || 'false'); c.disabled = m.disabled; c.addEventListener('click', () => { gm.close(); m.click(); }); $('gm-modes').appendChild(c); });
+    gm.showModal();
+  });
+  row.append(b, mb, wa); sec.prepend(row);
 })();
 })();
