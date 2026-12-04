@@ -42,7 +42,7 @@ function create(host, onSquare, opts) {
   const hoverMark = new T.Mesh(new T.PlaneGeometry(.94, .94), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false })); hoverMark.rotation.x = -Math.PI / 2; hoverMark.position.y = .025; hoverMark.visible = false; scene.add(hoverMark);
   const lastRing = new T.Mesh(new T.RingGeometry(.43, .5, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false })); lastRing.rotation.x = -Math.PI / 2; lastRing.visible = false; scene.add(lastRing);
 
-  let canPlay = false, hints = [], lastSq = -1, hover = -1, azimuth = 0, elevation = .95, dist = 13, turn = 0;
+  let wasFill = false, canPlay = false, hints = [], lastSq = -1, hover = -1, azimuth = 0, elevation = .95, dist = 13, turn = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function update(v) {
     canPlay = !!v.canPlay; hints = v.hints || []; lastSq = v.last === undefined ? -1 : v.last; turn = v.turn || 0;
@@ -60,7 +60,7 @@ function create(host, onSquare, opts) {
     }
   }
 
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .82, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .82, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h); const fl = !!host.dataset.fill; if (fl !== wasFill) { wasFill = fl; elevation = fl && w < h ? 1.15 : .95; dist = 13; } camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel / pinch to zoom, tap a square to play */
@@ -90,11 +90,11 @@ function create(host, onSquare, opts) {
     for (let i = 0; i < 64; i++) { const h = hintMeshes[i], on = canPlay && hints.includes(i); h.visible = on; if (on) h.scale.setScalar(1 + pulse * .35); }
     hoverMark.visible = canPlay && hover >= 0 && hints.includes(hover); if (hoverMark.visible) hoverMark.position.set(sx(hover), .025, sz(hover));
     lastRing.visible = lastSq >= 0 && !!discs[lastSq] && !anim.length; if (lastRing.visible) { lastRing.position.set(sx(lastSq), .2, sz(lastSq)); lastRing.material.opacity = .45 + pulse * .4; }
-    const fit = Math.max(1, 5.6 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (5.0 * Math.sin(elevation) + .8 * Math.cos(elevation)) * 1.32 / tv * (dist / 13)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
+    const fit = Math.max(1, (host.dataset.fill ? 4.95 : 5.6) / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 13), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (5.0 * Math.sin(elevation) + .8 * Math.cos(elevation)) * (host.dataset.fill ? 1.12 : 1.32) / tv * (dist / 13)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */
     camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, resize, resetView() { azimuth = 0; elevation = .95; dist = 13; }, topView() { azimuth = 0; elevation = 1.5; dist = 12; } };
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, resize, resetView() { azimuth = 0; elevation = host.dataset.fill && host.clientWidth < host.clientHeight ? 1.15 : .95; dist = 13; }, topView() { azimuth = 0; elevation = 1.5; dist = 12; } };
 }
 window.Reversi3D = { create };
 })();

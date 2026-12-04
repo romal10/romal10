@@ -133,7 +133,7 @@ body.mfull .nametag{display:none}
 }
 
 /* ================= CHESS: full-screen board ================= */
-body.mfull .layout>div>section.panel:first-child{position:fixed;inset:0;z-index:30;border-radius:0;border:0;margin:0;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));display:flex!important;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
+body.mfull .layout>div>section.panel:first-child{position:fixed;inset:0;z-index:30;border-radius:0;border:0;margin:0;padding:max(8px,env(safe-area-inset-top)) 4px max(10px,env(safe-area-inset-bottom));display:flex!important;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
   background:linear-gradient(#2a0f14,#8a2e17 40%,#150a0c)}
 body.mfull .layout>div>section.panel:first-child>.lastq,body.mfull .layout>div>section.panel:first-child>#note3d,body.mfull .layout>div>section.panel:first-child>.helpbar button:last-child{display:none}
 body.mfull #views{margin:0;gap:6px}body.mfull #views .tip,body.mfull #views select,body.mfull #resetview{display:none}
