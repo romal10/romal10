@@ -75,7 +75,7 @@ function create(host, onPawn, onDie, onStep, opts) {
 
   /* name badges are ordinary HTML laid over the canvas: nothing extra for the graphics card */
   host.style.position = 'relative';
-  const badgeAt = [[-3.25, -2.55], [3.25, -2.55], [3.25, 2.75], [-3.25, 2.75]];
+  const badgeAt = [[-3.25, -6.3], [3.25, -6.3], [3.25, 6.5], [-3.25, 6.5]];
   const badges = [0,1,2,3].map(() => { const b = document.createElement('div'); b.className = 'badge3d'; b.style.cssText = 'position:absolute;left:0;top:0;display:none;align-items:center;gap:6px;padding:3px 12px 3px 4px;border-radius:99px;font:700 14px -apple-system,sans-serif;color:#fff;border:3px solid;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);box-shadow:0 4px 12px #0008;max-width:160px'; host.appendChild(b); return b; });
   function badge(p, who, color, active) {
     const b = badges[p]; if (!who) { b.style.display = 'none'; return; } b.style.display = 'flex';
@@ -86,7 +86,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     const name = document.createElement('span'); name.textContent = who.name.slice(0, 14); name.style.cssText = 'overflow:hidden;text-overflow:ellipsis'; b.append(face, name);
   }
   const pin = new T.Vector3();
-  function placeBadges() { const w = canvas.clientWidth, h = canvas.clientHeight; badges.forEach((b, p) => { if (b.style.display === 'none') return; pin.set(badgeAt[p][0], 1.2, badgeAt[p][1]).project(camera); b.style.left = (pin.x + 1) / 2 * w + 'px'; b.style.top = (1 - pin.y) / 2 * h + 'px'; }); }
+  function placeBadges() { const w = canvas.clientWidth, h = canvas.clientHeight; badges.forEach((b, p) => { if (b.style.display === 'none') return; pin.set(badgeAt[p][0], .2, badgeAt[p][1]).project(camera); b.style.left = (pin.x + 1) / 2 * w + 'px'; b.style.top = (1 - pin.y) / 2 * h + 'px'; }); }
 
   /* landing ripples and little bursts, drawn as flat rings that grow and fade */
   const fx = [], v0colors = ['#e5482d', '#3d8bfd', '#2fae62', '#f2b21b'], rippleGeo = new T.RingGeometry(.3, .4, 40);
@@ -153,7 +153,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     for (let k = fx.length - 1; k >= 0; k--) { const m = fx[k], d = m.userData; d.t += dt; if (d.spark) { m.position.x += d.vx * dt; m.position.z += d.vz * dt; d.vy -= 9 * dt; m.position.y = Math.max(.05, m.position.y + d.vy * dt); m.material.opacity = Math.max(0, 1 - d.t / .8); if (d.t > .8) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); fx.splice(k, 1); } } else { const q = Math.min(1, d.t / .7); m.scale.setScalar(1 + q * 2.2 * d.size); m.material.opacity = .85 * (1 - q); if (q >= 1) { scene.remove(m); m.material.dispose(); fx.splice(k, 1); } } }
     for (const g of pawns.flat()) { const u = g.userData; if (u.squash > 0 && !calm) { u.squash = Math.max(0, u.squash - dt * 5); const q = Math.sin(u.squash * Math.PI) * .18; g.scale.set(1 + q, 1 - q, 1 + q); } else g.scale.set(1, 1, 1); }
     if (spin) { spin.t = Math.min(1, spin.t + dt * (calm ? 100 : 1.35)); const k = 1 - Math.pow(1 - spin.t, 3); die.quaternion.setFromAxisAngle(spin.axis, (1 - k) * Math.PI * 7).multiply(spin.end); die.position.y = .55 + Math.abs(Math.sin(spin.t * Math.PI * 2.5)) * (1 - spin.t) * 3.2; if (spin.t >= 1) spin = null; }
-    const fit = Math.max(1, (fillMode ? 6.6 : 6.9) / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 18.5), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (6.9 * Math.sin(elevation) + 1.0 * Math.cos(elevation)) * 1.1 / tv * (dist / 18.5)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */ camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
+    const fit = Math.max(1, (fillMode ? 6.3 : 6.5) / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 18.5), tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(dist * fit, (6.9 * Math.sin(elevation) + 1.0 * Math.cos(elevation)) * 1.04 / tv * (dist / 18.5)), r = D * Math.cos(elevation);   /* fit the height too, for short landscape screens */ camera.position.set(Math.sin(azimuth) * r, Math.sin(elevation) * D, Math.cos(azimuth) * r); camera.lookAt(0, -.4, .2); renderer.render(scene, camera); placeBadges();
   })(before);
   return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); badges.forEach(b => b.remove()); }, update, resize, resetView() { azimuth = 0; elevation = fillMode && host.clientWidth < innerHeight ? 1.45 : 1.0; dist = fillMode && host.clientWidth < innerHeight ? 17 : 18.5; }, topView() { azimuth = 0; elevation = 1.5; dist = 20; } };
 }
