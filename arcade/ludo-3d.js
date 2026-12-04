@@ -32,7 +32,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     const shine = g.createRadialGradient(550, 550, 100, 550, 550, 780); shine.addColorStop(0, '#ffffff55'); shine.addColorStop(1, '#00000022'); g.fillStyle = shine; g.fillRect(0, 0, 1100, 1100);
     g.strokeStyle = '#3a1c1066'; g.lineWidth = 8; g.beginPath(); TRACK.forEach((c, k) => g[k ? 'lineTo' : 'moveTo'](mid(c[0]), mid(c[1]))); g.closePath(); g.stroke();
     const dot = (c, fill, r) => { g.beginPath(); g.arc(mid(c[0]), mid(c[1]), r || 42, 0, 7); g.fillStyle = fill; g.shadowColor = '#0007'; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 5; g.strokeStyle = '#3a1c10'; g.stroke(); };
-    CORNER.forEach((c, p) => { g.fillStyle = colors[p] + '8c'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 98, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = colors[p]; g.stroke(); for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], colors[p]); });
+    CORNER.forEach((c, p) => { g.fillStyle = colors[p] + 'cc'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 98, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#3a1c10'; g.stroke(); g.fillStyle = '#00000038'; g.beginPath(); g.arc((c[0] + 1) * U, (c[1] + 1) * U, 78, 0, 7); g.fill(); for (let i = 0; i < 4; i++) dot([c[0] + (i % 2), c[1] + (i >> 1)], colors[p]); });
     TRACK.forEach((c, k) => { const p = START.indexOf(k); dot(c, p >= 0 ? colors[p] : '#fffaf0'); if (p >= 0) { g.fillStyle = '#fff'; g.font = '700 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['▶', '▼', '◀', '▲'][p], mid(c[0]), mid(c[1]) + 3); } });
     HOME.forEach((list, p) => list.forEach(c => dot(c, colors[p], 34)));
     g.fillStyle = '#3a1c10'; g.font = '700 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 550, 558);
@@ -41,7 +41,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   const frameMat = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .3), gold = S.brass(T);
   const frame = shadowed(new T.Mesh(new T.BoxGeometry(11.8, .45, 11.8), frameMat)); frame.position.y = -.28; scene.add(frame);
   const edge = new T.Mesh(new T.BoxGeometry(11.9, .07, 11.9), gold); edge.position.y = -.5; scene.add(edge);
-  const table = new T.Mesh(new T.CylinderGeometry(13.5, 13.9, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); table.position.y = -.68; table.receiveShadow = true; scene.add(table);
+  const table = new T.Mesh(new T.CylinderGeometry(13.5, 13.9, .3, 72), S.table(T, renderer)); table.position.y = -.68; table.receiveShadow = true; scene.add(table);
   const top = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshPhysicalMaterial({ map: tex, roughness: .4, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .6 })); top.rotation.x = -Math.PI / 2; top.position.y = -.048; top.receiveShadow = true; scene.add(top);
 
   /* pawns */
@@ -58,7 +58,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   /* die: rounded cube with painted pips */
   const FACE = [3, 4, 1, 6, 2, 5];                 // box face order +x -x +y -y +z -z
   const PIPS = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
-  function faceTex(v, bg, pip) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(90, 80, 20, 128, 128, 210); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, bg); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  function faceTex(v, bg, pip) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(90, 80, 20, 128, 128, 210); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, bg); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.lineWidth = 22; g.strokeStyle = '#7a4a1f'; g.strokeRect(0, 0, 256, 256); g.lineWidth = 6; g.strokeStyle = '#d9a441'; g.strokeRect(16, 16, 224, 224);
     for (const k of PIPS[v]) { const x = 64 + (k % 3) * 64, y = 64 + Math.floor(k / 3) * 64, d = g.createRadialGradient(x, y + 5, 2, x, y, 27); d.addColorStop(0, pip); d.addColorStop(.75, pip); d.addColorStop(1, '#00000088'); g.fillStyle = d; g.beginPath(); g.arc(x, y, v === 1 ? 34 : 25, 0, 7); g.fill(); }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }
   const dieGeo = new T.BoxGeometry(1.15, 1.15, 1.15, 12, 12, 12);

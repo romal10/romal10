@@ -29,7 +29,7 @@ function create(host, onSquare, opts) {
   const base = new T.Mesh(new T.BoxGeometry(9.4, .5, 9.4), frame); base.position.y = -.3; base.receiveShadow = true; scene.add(base);
   const inlay = new T.Mesh(new T.BoxGeometry(8.3, .06, 8.3), gold); inlay.position.y = -.07; scene.add(inlay);
   const edge = new T.Mesh(new T.BoxGeometry(9.5, .08, 9.5), gold); edge.position.y = -.58; scene.add(edge);
-  const table = new T.Mesh(new T.CylinderGeometry(11, 11.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); table.position.y = -.74; table.receiveShadow = true; scene.add(table);
+  const table = new T.Mesh(new T.CylinderGeometry(11, 11.4, .3, 72), S.table(T, renderer)); table.position.y = -.74; table.receiveShadow = true; scene.add(table);
   const squares = [], marks = [];
   const pos = i => new T.Vector3((i % 8) - 3.5, 0, Math.floor(i / 8) - 3.5);
   for (let i = 0; i < 64; i++) {

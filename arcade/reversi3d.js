@@ -26,7 +26,7 @@ function create(host, onSquare, opts) {
   const edge = new T.Mesh(new T.BoxGeometry(9.8, .07, 9.8), gold); edge.position.y = -.5; scene.add(edge);
   for (let k = 0; k <= N; k++) { const a = new T.Mesh(new T.BoxGeometry(8, .02, .03), line), b = new T.Mesh(new T.BoxGeometry(.03, .02, 8), line); a.position.set(0, 0, k - 4); b.position.set(k - 4, 0, 0); scene.add(a, b); }
   for (const x of [-2, 2]) for (const z of [-2, 2]) { const s = new T.Mesh(new T.CylinderGeometry(.07, .07, .03, 16), line); s.position.set(x, .01, z); scene.add(s); }
-  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); ground.position.y = -.69; ground.receiveShadow = true; scene.add(ground);
+  const ground = new T.Mesh(new T.CylinderGeometry(12, 12.4, .3, 72), S.table(T, renderer)); ground.position.y = -.69; ground.receiveShadow = true; scene.add(ground);
 
   /* discs: gold on one face, red on the other, so a flip really turns it over */
   const sideMat = new T.MeshPhysicalMaterial({ color: lin(0x2a1a0c), roughness: .25, metalness: .6, clearcoat: 1 });
