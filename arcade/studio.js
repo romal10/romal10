@@ -74,7 +74,7 @@ function velvet(T, renderer, base, seed) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), rnd = rng(seed || 3);
   g.fillStyle = base; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5200; i++) { g.fillStyle = rnd() < .5 ? '#ffffff' : '#000000'; g.globalAlpha = .025 + rnd() * .05; g.fillRect(rnd() * 256, rnd() * 256, 1.5, 1.5); }
-  const v = g.createRadialGradient(128, 128, 30, 128, 128, 190); v.addColorStop(0, '#ffffff10'); v.addColorStop(1, '#00000030'); g.globalAlpha = 1; g.fillStyle = v; g.fillRect(0, 0, 256, 256);
+  g.globalAlpha = 1;
   return finish(T, renderer, c, 3);
 }
 
