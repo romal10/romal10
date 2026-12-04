@@ -108,14 +108,16 @@ function create(host, onSquare, opts) {
   const code2color = o => o.userData.code === o.userData.code.toUpperCase() ? 0xffe9b8 : 0xff7a3d;
   function place() {
     if (host.dataset.fill) {   /* full-screen board: fill the width of the screen, tipped up so it reads big and square */
-      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, Df = Math.max(4.28 / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef);
-      camera.position.set(Math.sin(azimuth) * rf, Math.sin(Ef) * Df, Math.cos(azimuth) * rf); camera.lookAt(0, -.1, 0); return;
+      const tvf = Math.tan(camera.fov * Math.PI / 360), Ef = elevation, port = camera.aspect < 1;
+      /* on a tall phone screen the middle of the board fills the width; the near rows come a little closer than the edge, so your side is big and the far side narrows */
+      const Df = Math.max((port ? 3.95 : 4.28) / (camera.aspect * tvf), (5.0 * Math.sin(Ef) + 1.5 * Math.cos(Ef)) * 1.05 / tvf) * (dist / 15), rf = Df * Math.cos(Ef), tz = port ? .75 * Math.cos(azimuth) : 0, tx = port ? .75 * Math.sin(azimuth) : 0;
+      camera.position.set(tx + Math.sin(azimuth) * rf, Math.sin(Ef) * Df, tz + Math.cos(azimuth) * rf); camera.lookAt(tx, -.1, tz); return;
     }
     const E = elevation + (1.12 - elevation) * focusT, Dd = (dist + (12.8 - dist) * focusT), fit = Math.max(1, 5.5 / (camera.aspect * Math.tan(camera.fov * Math.PI / 360)) / 15), r = Dd * Math.cos(E);
     const tv = Math.tan(camera.fov * Math.PI / 360), k = Math.max(fit, (5.4 * Math.sin(E) + 1.7 * Math.cos(E)) * 1.1 / tv * (Dd / 15) / Dd);   /* also fit the board's height, so a short landscape phone screen still shows every rank */
     camera.position.set(Math.sin(azimuth) * r * k, Math.sin(E) * Dd * k, Math.cos(azimuth) * r * k); camera.lookAt(0, -.1, 0);
   }
-  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ const fl = !!host.dataset.fill; if (fl !== wasFill) { wasFill = fl; elevation = fl && w < h ? 1.4 : .86; renderer.toneMappingExposure = fl ? .55 : .7; dist = 15; } camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
+  let sized = ''; function resize() { const w = host.clientWidth; if (!w) return; const h = host.dataset.fill ? Math.round(host.clientHeight) : Math.round(Math.min(w * .76, innerHeight * .8)); if (!h) return; if (w + 'x' + h === sized) return; sized = w + 'x' + h; renderer.setPixelRatio(low ? 1 : Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h);   /* a pixel budget keeps phones from running out of graphics memory */ const fl = !!host.dataset.fill; if (fl !== wasFill) { wasFill = fl; elevation = fl && w < h ? .98 : .86; renderer.toneMappingExposure = fl ? .55 : .7; dist = 15; } camera.aspect = w / h; camera.fov = w / h < 1.1 ? 42 : 34; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(host);
 
   /* drag to orbit, wheel or pinch to zoom, tap to choose a square */
@@ -144,7 +146,7 @@ function create(host, onSquare, opts) {
     for (const m of marks) if (m.userData.pulse && !calm) m.scale.setScalar(1 + Math.sin(now / 180) * .08);
     focusT += ((focusOn ? 1 : 0) - focusT) * Math.min(1, dt * (calm ? 60 : 2.4)); place(); renderer.render(scene, camera);
   })(before);
-  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, focus(on) { focusOn = !!on; }, resetView() { azimuth = flipped ? Math.PI : 0; elevation = host.dataset.fill && host.clientWidth < host.clientHeight ? 1.4 : .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
+  return { destroy() { alive = false; try { renderer.dispose(); } catch (e) {} canvas.remove(); }, update, focus(on) { focusOn = !!on; }, resetView() { azimuth = flipped ? Math.PI : 0; elevation = host.dataset.fill && host.clientWidth < host.clientHeight ? .98 : .86; dist = 15; }, topView() { elevation = 1.45; azimuth = flipped ? Math.PI : 0; }, resize,
     project(sq) { place(); camera.updateMatrixWorld(); const v = pos(sq).project(camera), q = canvas.getBoundingClientRect(); return [q.left + (v.x + 1) / 2 * q.width, q.top + (1 - v.y) / 2 * q.height]; } };
 }
 window.Board3D = { create };
