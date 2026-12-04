@@ -20,7 +20,7 @@ function create(host, onPawn, onDie, onStep, opts) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (alive && opts.onLost) opts.onLost(); }, 4000); });
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(lostTimer));
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1.2, .1, 120);
-  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8.5, exposure: 1.0, poolY: -.52, poolRadius: 13 });
+  const S = window.Studio; if (!S) return null; S.setup(T, renderer, scene, { low, range: 8.5, exposure: .92, key: .95, fill: .2, rim: .4, poolY: -.52, poolRadius: 13 });
   const at = c => new T.Vector3(c[0] - 5, 0, c[1] - 5);
   const shadowed = m => { m.castShadow = m.receiveShadow = true; return m; };
 
@@ -41,7 +41,6 @@ function create(host, onPawn, onDie, onStep, opts) {
   const frameMat = S.polished(T, S.wood(T, renderer, '#5a2d17', '#1b0a04', 47), .3), gold = S.brass(T);
   const frame = shadowed(new T.Mesh(new T.BoxGeometry(11.8, .45, 11.8), frameMat)); frame.position.y = -.28; scene.add(frame);
   const edge = new T.Mesh(new T.BoxGeometry(11.9, .07, 11.9), gold); edge.position.y = -.5; scene.add(edge);
-  const rail = new T.Mesh(new T.BoxGeometry(11.2, .05, 11.2), gold); rail.position.y = -.06; scene.add(rail);
   const table = new T.Mesh(new T.CylinderGeometry(13.5, 13.9, .3, 72), S.polished(T, S.wood(T, renderer, '#2a120b', '#0c0402', 71), .28)); table.position.y = -.68; table.receiveShadow = true; scene.add(table);
   const top = new T.Mesh(new T.PlaneGeometry(11, 11), new T.MeshPhysicalMaterial({ map: tex, roughness: .4, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .6 })); top.rotation.x = -Math.PI / 2; top.position.y = -.048; top.receiveShadow = true; scene.add(top);
 
@@ -64,7 +63,7 @@ function create(host, onPawn, onDie, onStep, opts) {
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }
   const dieGeo = new T.BoxGeometry(1.15, 1.15, 1.15, 12, 12, 12);
   { const a = dieGeo.attributes.position, v = new T.Vector3(), inner = new T.Vector3(), R = .2, h = .575 - R; for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a, k); inner.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z))); v.sub(inner).normalize().multiplyScalar(R).add(inner); a.setXYZ(k, v.x, v.y, v.z); } dieGeo.computeVertexNormals(); }
-  const die = shadowed(new T.Mesh(dieGeo, FACE.map(() => new T.MeshStandardMaterial({ roughness: .18, metalness: .1 })))); die.position.set(2.2, .55, 3.4); die.userData.die = true; scene.add(die);
+  const die = shadowed(new T.Mesh(dieGeo, FACE.map(() => new T.MeshPhysicalMaterial({ roughness: .3, metalness: 0, clearcoat: .8, clearcoatRoughness: .12, envMapIntensity: .3 })))); die.position.set(2.2, .55, 3.4); die.userData.die = true; scene.add(die);
   function dieColors(bg, pip) { die.material.forEach((m, k) => { if (m.map) m.map.dispose(); m.map = faceTex(FACE[k], bg, pip); m.needsUpdate = true; }); }
   const NORMAL = { 3: [1,0,0], 4: [-1,0,0], 1: [0,1,0], 6: [0,-1,0], 2: [0,0,1], 5: [0,0,-1] };
   let spin = null;
